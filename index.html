@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AVR® 8 ბიტიანი მიკროკონტროლერების კონფიგურაციის ბიტების კალკულატორი</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Tahoma,sans-serif;font-size:14px;line-height:1.5;color:#222;background:#dce8f5;padding:1.5rem 1rem}
+.container{max-width:100%;margin:0 auto;padding:0 1rem}
+h1{font-size:20px;font-weight:700;margin-bottom:.5rem;color:#111}
+.intro{font-size:13px;color:#555;margin-bottom:1.5rem;line-height:1.65}
+.intro a{color:#1a5fa8;text-decoration:none}
+.intro a:hover{text-decoration:underline}
+.section{background:#fff;border:1px solid #ddd;border-radius:8px;padding:1rem 1.2rem;margin-bottom:1rem}
+.section-title{font-size:14px;font-weight:700;color:#111;margin-bottom:.6rem;padding-bottom:5px;border-bottom:1px solid #eee}
+.section-desc{font-size:12px;color:#666;margin-bottom:.8rem;line-height:1.55}
+select{width:100%;padding:7px 10px;border:1px solid #bbb;border-radius:6px;font-size:13px;background:#fff;color:#111;cursor:pointer}
+select:focus{outline:none;box-shadow:0 0 0 2px #1a5fa8}
+.feat-list{list-style:none;display:flex;flex-direction:column;gap:5px}
+.feat-list li{display:flex;align-items:flex-start;gap:8px;padding:6px 9px;background:#fafaf8;border:1px solid #e8e8e4;border-radius:6px}
+.feat-list li label{font-size:13px;color:#222;cursor:pointer;flex:1;line-height:1.4}
+.feat-list li input[type=checkbox]{margin-top:2px;width:15px;height:15px;flex-shrink:0;cursor:pointer;accent-color:#1a5fa8}
+.fcode{font-size:11px;color:#999;font-family:'Courier New',monospace}
+.radio-group{margin-bottom:.9rem}
+.radio-group-title{font-size:12px;font-weight:700;color:#555;margin-bottom:.4rem;text-transform:uppercase;letter-spacing:.03em}
+.radio-list{list-style:none;display:flex;flex-direction:column;gap:2px}
+.radio-list li{display:flex;align-items:center;gap:8px;padding:4px 8px;border-radius:5px}
+.radio-list li:hover{background:#f5f5f0}
+.radio-list li label{font-size:12.5px;color:#333;cursor:pointer}
+.radio-list li input[type=radio]{width:14px;height:14px;flex-shrink:0;cursor:pointer;accent-color:#1a5fa8}
+.dyn-section{display:none}
+.dyn-section.active{display:block}
+.tbl-wrap{overflow-x:auto}
+table.bits{width:100%;border-collapse:collapse;font-size:12.5px;min-width:520px}
+table.bits th{padding:6px 9px;font-size:11.5px;font-weight:600;color:#666;border-bottom:1px solid #e0e0d8;background:#fafaf8;text-align:left}
+table.bits td{padding:6px 9px;border-bottom:1px solid #f0f0ea;vertical-align:middle}
+table.bits tr:last-child td{border-bottom:none}
+.bn{font-family:'Courier New',monospace;font-weight:700;color:#888;font-size:13px}
+.bname{font-family:'Courier New',monospace;font-weight:700;color:#1a5fa8;font-size:12px}
+.bdesc{font-size:11px;color:#888;margin-top:1px}
+.vals-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:.8rem}
+.val-box{background:#f5f7fb;border:1px solid #dce3ef;border-radius:7px;padding:.65rem .9rem}
+.val-lbl{font-size:11px;color:#888;margin-bottom:4px}
+.val-row{display:flex;align-items:center;gap:5px}
+.val-pfx{font-family:'Courier New',monospace;font-size:13px;color:#888}
+.val-in{font-family:'Courier New',monospace;font-size:16px;font-weight:700;color:#111;width:52px;border:1px solid #bbb;border-radius:5px;padding:3px 7px;background:#fff}
+.val-in:focus{outline:none;box-shadow:0 0 0 2px #1a5fa8}
+.val-box.hidden{display:none}
+.avr-block{background:#edf2fb;border:1px solid #c8d5ec;border-radius:7px;padding:.65rem 1rem;display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:.2rem}
+.avr-lbl{font-size:11px;color:#888;white-space:nowrap}
+.avr-cmd{font-family:'Courier New',monospace;font-size:12px;color:#1a3a60;flex:1;word-break:break-all}
+.copy-btn{padding:4px 11px;font-size:12px;border-radius:5px;border:1px solid #aabdd8;background:#fff;color:#444;cursor:pointer;white-space:nowrap;transition:background .15s}
+.copy-btn:hover{background:#d8e8f8;color:#1a5fa8}
+.note{border-left:3px solid #1a5fa8;padding:.5rem .8rem;font-size:12px;color:#555;margin-top:.8rem;background:#f0f6ff;border-radius:0 5px 5px 0;line-height:1.55}
+.badge{display:inline-block;background:#ddeeff;color:#1a5fa8;font-size:11px;padding:1px 7px;border-radius:20px;font-family:'Courier New',monospace}
+.footer{font-size:12px;color:#999;margin-top:1.2rem;padding-top:.8rem;border-top:1px solid #ddd;line-height:1.6}
+.no-device{font-size:13px;color:#aaa;padding:.5rem 0;font-style:italic}
+.tbl-bit{display:inline-flex;align-items:center;gap:5px;cursor:pointer;padding:2px 4px;border-radius:4px;transition:background .1s}
+.tbl-bit:hover{background:#eef4ff}
+.tbl-bit input[type=checkbox]{width:14px;height:14px;cursor:pointer;accent-color:#1a5fa8;flex-shrink:0}
+.reset-btn{padding:5px 14px;font-size:12.5px;border-radius:6px;border:1px solid #c0a030;background:#fffbe6;color:#7a5c00;cursor:pointer;transition:background .15s}
+.reset-btn:hover{background:#fff3b0;border-color:#a07800}
+@media(max-width:600px){.vals-grid{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>AVR® 8 ბიტიანი მიკროკონტროლერების კონფიგურაციის ბიტების კალკულატორი</h1>
+<p class="intro">
+  AVR კონფიგურაციის ბიტების კალკულატორი
+  კლასიკური ვერსიის შესახებ იხილეთ <a href="https://www.engbedded.com/fusecalc" target="_blank">engbedded.com/fusecalc.</a>
+  <br>
+  ATDF (confFUSE™) ვერსიის შესახებ — <a href="https://www.engbedded.com/conffuse" target="_blank">engbedded.com/conffuse</a>.
+  <br>
+  ქართული ვერსია: დ.შავაძის
+</p>
+
+<!-- მოწყობილობის შერჩევა -->
+<div class="section">
+  <div class="section-title">მოწყობილობის შერჩევა</div>
+  <p class="section-desc">
+    აირჩიეთ AVR მოწყობილობის ტიპი. ამ პარამეტრის შეცვლისას ავტომატურად გამოყენებული იქნება ნაგულისხმევი პარამეტრები.
+	<br>
+    წინასწარ დაყენებული პარამეტრების (თექვსმეტობითში) გადახედვა შესაძლებელია გვერდის ბოლოში.
+  </p>
+  <select id="device" onchange="loadDevice()">
+    <option value="" selected>— AVR მიკროკონტროლერის დასახელება — გთხოვთ აირჩიოთ რომელიმე —</option>
+    <optgroup label="── ATmega ──────────────────────────">
+      <option value="ATmega8">ATmega8</option>
+      <option value="ATmega8A">ATmega8A</option>
+      <option value="ATmega8U2">ATmega8U2</option>
+      <option value="ATmega16">ATmega16</option>
+      <option value="ATmega16A">ATmega16A</option>
+      <option value="ATmega16M1">ATmega16M1</option>
+      <option value="ATmega16U2">ATmega16U2</option>
+      <option value="ATmega16U4">ATmega16U4</option>
+      <option value="ATmega32">ATmega32</option>
+      <option value="ATmega32A">ATmega32A</option>
+      <option value="ATmega32C1">ATmega32C1</option>
+      <option value="ATmega32M1">ATmega32M1</option>
+      <option value="ATmega32U2">ATmega32U2</option>
+      <option value="ATmega32U4">ATmega32U4</option>
+      <option value="ATmega32U6">ATmega32U6</option>
+      <option value="ATmega48">ATmega48</option>
+      <option value="ATmega48P">ATmega48P</option>
+      <option value="ATmega48PA">ATmega48PA</option>
+      <option value="ATmega64">ATmega64</option>
+      <option value="ATmega64A">ATmega64A</option>
+      <option value="ATmega64C1">ATmega64C1</option>
+      <option value="ATmega64M1">ATmega64M1</option>
+      <option value="ATmega88">ATmega88</option>
+      <option value="ATmega88P">ATmega88P</option>
+      <option value="ATmega88PA">ATmega88PA</option>
+      <option value="ATmega103">ATmega103</option>
+      <option value="ATmega128">ATmega128</option>
+      <option value="ATmega128A">ATmega128A</option>
+      <option value="ATmega128RFA1">ATmega128RFA1</option>
+      <option value="ATmega161">ATmega161</option>
+      <option value="ATmega162">ATmega162</option>
+      <option value="ATmega163">ATmega163</option>
+      <option value="ATmega164P">ATmega164P</option>
+      <option value="ATmega164PA">ATmega164PA</option>
+      <option value="ATmega165">ATmega165</option>
+      <option value="ATmega165P">ATmega165P</option>
+      <option value="ATmega165PA">ATmega165PA</option>
+      <option value="ATmega168">ATmega168</option>
+      <option value="ATmega168P">ATmega168P</option>
+      <option value="ATmega168PA">ATmega168PA</option>
+      <option value="ATmega169">ATmega169</option>
+      <option value="ATmega169P">ATmega169P</option>
+      <option value="ATmega169PA">ATmega169PA</option>
+      <option value="ATmega323">ATmega323</option>
+      <option value="ATmega324P">ATmega324P</option>
+      <option value="ATmega324PA">ATmega324PA</option>
+      <option value="ATmega325">ATmega325</option>
+      <option value="ATmega325P">ATmega325P</option>
+      <option value="ATmega325PA">ATmega325PA</option>
+      <option value="ATmega328P">ATmega328P</option>
+      <option value="ATmega328">ATmega328</option>
+      <option value="ATmega329">ATmega329</option>
+      <option value="ATmega329P">ATmega329P</option>
+      <option value="ATmega329PA">ATmega329PA</option>
+      <option value="ATmega406">ATmega406</option>
+      <option value="ATmega640">ATmega640</option>
+      <option value="ATmega644">ATmega644</option>
+      <option value="ATmega644A">ATmega644A</option>
+      <option value="ATmega644P">ATmega644P</option>
+      <option value="ATmega644PA">ATmega644PA</option>
+      <option value="ATmega645">ATmega645</option>
+      <option value="ATmega645P">ATmega645P</option>
+      <option value="ATmega645A">ATmega645A</option>
+      <option value="ATmega649">ATmega649</option>
+      <option value="ATmega649P">ATmega649P</option>
+      <option value="ATmega649A">ATmega649A</option>
+      <option value="ATmega1280">ATmega1280</option>
+      <option value="ATmega1281">ATmega1281</option>
+      <option value="ATmega1284">ATmega1284</option>
+      <option value="ATmega1284P">ATmega1284P</option>
+      <option value="ATmega2560">ATmega2560</option>
+      <option value="ATmega2561">ATmega2561</option>
+      <option value="ATmega3250">ATmega3250</option>
+      <option value="ATmega3250P">ATmega3250P</option>
+      <option value="ATmega3250PA">ATmega3250PA</option>
+      <option value="ATmega3290">ATmega3290</option>
+      <option value="ATmega3290P">ATmega3290P</option>
+      <option value="ATmega3290PA">ATmega3290PA</option>
+      <option value="ATmega6450">ATmega6450</option>
+      <option value="ATmega6450P">ATmega6450P</option>
+      <option value="ATmega6490">ATmega6490</option>
+      <option value="ATmega6490P">ATmega6490P</option>
+      <option value="ATmega8515">ATmega8515</option>
+      <option value="ATmega8535">ATmega8535</option>
+      <option value="ATmega16HVA">ATmega16HVA</option>
+      <option value="ATmega16HVB">ATmega16HVB</option>
+      <option value="ATmega32HVB">ATmega32HVB</option>
+      <option value="ATmega64HVE">ATmega64HVE</option>
+    </optgroup>
+    <optgroup label="── ATtiny ──────────────────────────">
+      <option value="ATtiny13">ATtiny13</option>
+      <option value="ATtiny13A">ATtiny13A</option>
+      <option value="ATtiny24">ATtiny24</option>
+      <option value="ATtiny24A">ATtiny24A</option>
+      <option value="ATtiny25">ATtiny25</option>
+      <option value="ATtiny44">ATtiny44</option>
+      <option value="ATtiny44A">ATtiny44A</option>
+      <option value="ATtiny45">ATtiny45</option>
+      <option value="ATtiny48">ATtiny48</option>
+      <option value="ATtiny84">ATtiny84</option>
+      <option value="ATtiny84A">ATtiny84A</option>
+      <option value="ATtiny85">ATtiny85</option>
+      <option value="ATtiny88">ATtiny88</option>
+      <option value="ATtiny261">ATtiny261</option>
+      <option value="ATtiny261A">ATtiny261A</option>
+      <option value="ATtiny461">ATtiny461</option>
+      <option value="ATtiny461A">ATtiny461A</option>
+      <option value="ATtiny861">ATtiny861</option>
+      <option value="ATtiny861A">ATtiny861A</option>
+      <option value="ATtiny2313">ATtiny2313</option>
+      <option value="ATtiny2313A">ATtiny2313A</option>
+      <option value="ATtiny4313">ATtiny4313</option>
+      <option value="ATtiny43U">ATtiny43U</option>
+      <option value="ATtiny87">ATtiny87</option>
+      <option value="ATtiny167">ATtiny167</option>
+      <option value="ATtiny828">ATtiny828</option>
+      <option value="ATtiny1634">ATtiny1634</option>
+      <option value="ATtiny4">ATtiny4</option>
+      <option value="ATtiny5">ATtiny5</option>
+      <option value="ATtiny9">ATtiny9</option>
+      <option value="ATtiny10">ATtiny10</option>
+      <option value="ATtiny20">ATtiny20</option>
+      <option value="ATtiny40">ATtiny40</option>
+      <option value="ATtiny102">ATtiny102</option>
+      <option value="ATtiny104">ATtiny104</option>
+      <option value="ATtiny202">ATtiny202</option>
+      <option value="ATtiny204">ATtiny204</option>
+      <option value="ATtiny212">ATtiny212</option>
+      <option value="ATtiny214">ATtiny214</option>
+      <option value="ATtiny402">ATtiny402</option>
+      <option value="ATtiny404">ATtiny404</option>
+      <option value="ATtiny406">ATtiny406</option>
+      <option value="ATtiny412">ATtiny412</option>
+      <option value="ATtiny414">ATtiny414</option>
+      <option value="ATtiny416">ATtiny416</option>
+      <option value="ATtiny417">ATtiny417</option>
+      <option value="ATtiny804">ATtiny804</option>
+      <option value="ATtiny806">ATtiny806</option>
+      <option value="ATtiny807">ATtiny807</option>
+      <option value="ATtiny814">ATtiny814</option>
+      <option value="ATtiny816">ATtiny816</option>
+      <option value="ATtiny817">ATtiny817</option>
+      <option value="ATtiny1604">ATtiny1604</option>
+      <option value="ATtiny1606">ATtiny1606</option>
+      <option value="ATtiny1607">ATtiny1607</option>
+      <option value="ATtiny1614">ATtiny1614</option>
+      <option value="ATtiny1616">ATtiny1616</option>
+      <option value="ATtiny1617">ATtiny1617</option>
+      <option value="ATtiny3214">ATtiny3214</option>
+      <option value="ATtiny3216">ATtiny3216</option>
+      <option value="ATtiny3217">ATtiny3217</option>
+    </optgroup>
+    <optgroup label="── AT90 ──────────────────────">
+      <option value="AT90S1200">AT90S1200</option>
+      <option value="AT90S2313">AT90S2313</option>
+      <option value="AT90S2333">AT90S2333</option>
+      <option value="AT90S2343">AT90S2343</option>
+      <option value="AT90S4414">AT90S4414</option>
+      <option value="AT90S4433">AT90S4433</option>
+      <option value="AT90S4434">AT90S4434</option>
+      <option value="AT90S8515">AT90S8515</option>
+      <option value="AT90S8535">AT90S8535</option>
+      <option value="AT90CAN32">AT90CAN32</option>
+      <option value="AT90CAN64">AT90CAN64</option>
+      <option value="AT90CAN128">AT90CAN128</option>
+      <option value="AT90USB162">AT90USB162</option>
+      <option value="AT90USB646">AT90USB646</option>
+      <option value="AT90USB647">AT90USB647</option>
+      <option value="AT90USB1286">AT90USB1286</option>
+      <option value="AT90USB1287">AT90USB1287</option>
+      <option value="AT90PWM1">AT90PWM1</option>
+      <option value="AT90PWM2B">AT90PWM2B</option>
+      <option value="AT90PWM3B">AT90PWM3B</option>
+      <option value="AT90PWM81">AT90PWM81</option>
+      <option value="AT90PWM161">AT90PWM161</option>
+      <option value="AT90PWM216">AT90PWM216</option>
+      <option value="AT90PWM316">AT90PWM316</option>
+    </optgroup>
+    <optgroup label="── ATxmega ─────────────────────────">
+      <option value="ATxmega8E5">ATxmega8E5</option>
+      <option value="ATxmega16A4">ATxmega16A4</option>
+      <option value="ATxmega16A4U">ATxmega16A4U</option>
+      <option value="ATxmega16C4">ATxmega16C4</option>
+      <option value="ATxmega16D4">ATxmega16D4</option>
+      <option value="ATxmega16E5">ATxmega16E5</option>
+      <option value="ATxmega32A4">ATxmega32A4</option>
+      <option value="ATxmega32A4U">ATxmega32A4U</option>
+      <option value="ATxmega32C3">ATxmega32C3</option>
+      <option value="ATxmega32C4">ATxmega32C4</option>
+      <option value="ATxmega32D3">ATxmega32D3</option>
+      <option value="ATxmega32D4">ATxmega32D4</option>
+      <option value="ATxmega32E5">ATxmega32E5</option>
+      <option value="ATxmega64A1">ATxmega64A1</option>
+      <option value="ATxmega64A1U">ATxmega64A1U</option>
+      <option value="ATxmega64A3">ATxmega64A3</option>
+      <option value="ATxmega64A3U">ATxmega64A3U</option>
+      <option value="ATxmega64A4U">ATxmega64A4U</option>
+      <option value="ATxmega64B1">ATxmega64B1</option>
+      <option value="ATxmega64B3">ATxmega64B3</option>
+      <option value="ATxmega64C3">ATxmega64C3</option>
+      <option value="ATxmega64D3">ATxmega64D3</option>
+      <option value="ATxmega64D4">ATxmega64D4</option>
+      <option value="ATxmega128A1">ATxmega128A1</option>
+      <option value="ATxmega128A1U">ATxmega128A1U</option>
+      <option value="ATxmega128A3">ATxmega128A3</option>
+      <option value="ATxmega128A3U">ATxmega128A3U</option>
+      <option value="ATxmega128A4U">ATxmega128A4U</option>
+      <option value="ATxmega128B1">ATxmega128B1</option>
+      <option value="ATxmega128B3">ATxmega128B3</option>
+      <option value="ATxmega128C3">ATxmega128C3</option>
+      <option value="ATxmega128D3">ATxmega128D3</option>
+      <option value="ATxmega128D4">ATxmega128D4</option>
+      <option value="ATxmega192A3">ATxmega192A3</option>
+      <option value="ATxmega192A3U">ATxmega192A3U</option>
+      <option value="ATxmega192C3">ATxmega192C3</option>
+      <option value="ATxmega192D3">ATxmega192D3</option>
+      <option value="ATxmega256A3">ATxmega256A3</option>
+      <option value="ATxmega256A3U">ATxmega256A3U</option>
+      <option value="ATxmega256A3B">ATxmega256A3B</option>
+      <option value="ATxmega256A3BU">ATxmega256A3BU</option>
+      <option value="ATxmega256C3">ATxmega256C3</option>
+      <option value="ATxmega256D3">ATxmega256D3</option>
+      <option value="ATxmega384C3">ATxmega384C3</option>
+      <option value="ATxmega384D3">ATxmega384D3</option>
+    </optgroup>
+    <optgroup label="── AVR DA/DB/DD/EA (UPDI) ───">
+      <option value="AVR32DA28">AVR32DA28</option>
+      <option value="AVR32DA32">AVR32DA32</option>
+      <option value="AVR32DA48">AVR32DA48</option>
+      <option value="AVR64DA28">AVR64DA28</option>
+      <option value="AVR64DA32">AVR64DA32</option>
+      <option value="AVR64DA48">AVR64DA48</option>
+      <option value="AVR64DA64">AVR64DA64</option>
+      <option value="AVR128DA28">AVR128DA28</option>
+      <option value="AVR128DA32">AVR128DA32</option>
+      <option value="AVR128DA48">AVR128DA48</option>
+      <option value="AVR128DA64">AVR128DA64</option>
+      <option value="AVR32DB28">AVR32DB28</option>
+      <option value="AVR32DB32">AVR32DB32</option>
+      <option value="AVR32DB48">AVR32DB48</option>
+      <option value="AVR64DB28">AVR64DB28</option>
+      <option value="AVR64DB32">AVR64DB32</option>
+      <option value="AVR64DB48">AVR64DB48</option>
+      <option value="AVR64DB64">AVR64DB64</option>
+      <option value="AVR128DB28">AVR128DB28</option>
+      <option value="AVR128DB32">AVR128DB32</option>
+      <option value="AVR128DB48">AVR128DB48</option>
+      <option value="AVR128DB64">AVR128DB64</option>
+      <option value="AVR16DD14">AVR16DD14</option>
+      <option value="AVR16DD20">AVR16DD20</option>
+      <option value="AVR16DD28">AVR16DD28</option>
+      <option value="AVR16DD32">AVR16DD32</option>
+      <option value="AVR32DD14">AVR32DD14</option>
+      <option value="AVR32DD20">AVR32DD20</option>
+      <option value="AVR32DD28">AVR32DD28</option>
+      <option value="AVR32DD32">AVR32DD32</option>
+      <option value="AVR64DD14">AVR64DD14</option>
+      <option value="AVR64DD20">AVR64DD20</option>
+      <option value="AVR64DD28">AVR64DD28</option>
+      <option value="AVR64DD32">AVR64DD32</option>
+      <option value="AVR16EA28">AVR16EA28</option>
+      <option value="AVR16EA32">AVR16EA32</option>
+      <option value="AVR16EA48">AVR16EA48</option>
+      <option value="AVR32EA28">AVR32EA28</option>
+      <option value="AVR32EA32">AVR32EA32</option>
+      <option value="AVR32EA48">AVR32EA48</option>
+      <option value="AVR64EA28">AVR64EA28</option>
+      <option value="AVR64EA32">AVR64EA32</option>
+      <option value="AVR64EA48">AVR64EA48</option>
+    </optgroup>
+  </select>
+  <div style="margin-top:8px;text-align:right">
+    <button class="reset-btn" onclick="resetDevice()" id="reset-btn" style="display:none">&#8635; ნაგულისხმევზე დაბრუნება</button>
+  </div>
+</div>
+
+<!-- კონფიგურაციის სექცია — კლასიკური AVR (ISP/JTAG) -->
+<div id="sec-classic" class="section dyn-section">
+  <div class="section-title">AVR მკ-ს ტაქტირების წყაროს (CKSEL) არჩევა და გაშვების/სტარტის (SUT) დროის კონფიგურირება (კლასიკური)</div>
+  <p class="section-desc">ყველა ცვლილება მყისიერად ამოქმედდება. ☐ = დაუპროგრამებელი (1) &nbsp;|&nbsp; ☑ = დაპროგრამებული (0)</p>
+
+  <!-- ტაქტირების წყარო -->
+  <div class="radio-group">
+    <div class="radio-group-title">ტაქტირების წყაროს შერჩევა (CKSEL)</div>
+    <ul class="radio-list">
+      <li><input type="radio" name="cksel" id="ck0" value="0010" checked onchange="recalcClassic()"><label for="ck0">შიდა RC გენერატორი 8 MHz <span class="fcode">[CKSEL=0010]</span></label></li>
+      <li><input type="radio" name="cksel" id="ck1" value="0011" onchange="recalcClassic()"><label for="ck1">შიდა RC გენერატორი 128 kHz <span class="fcode">[CKSEL=0011]</span></label></li>
+      <li><input type="radio" name="cksel" id="ck2" value="0100" onchange="recalcClassic()"><label for="ck2">შიდა გენერატ. დაბალი სიხშირის (დ.ს.) გარე კვარც. ან კერამ. რეზონატორით; <span class="fcode">[CKSEL=0100]</span></label></li>
+      <li><input type="radio" name="cksel" id="ck3" value="0110" onchange="recalcClassic()"><label for="ck3">გარეშე გენერატორიდან, სრული ამპლიტუდის იმპულსებით <span class="fcode">[CKSEL=0110]</span></label></li>
+      <li><input type="radio" name="cksel" id="ck4" value="1000" onchange="recalcClassic()"><label for="ck4">შიდა გენერატორი დაბალი სიხშირის გარე კვარც. ან კერამ. რეზონატორით <span class="fcode">[CKSEL=1000]</span></label></li>
+      <li><input type="radio" name="cksel" id="ck5" value="1001" onchange="recalcClassic()"><label for="ck5">შიდა გენერატორი საშ.სიხშირის გარე კვარც. ან კერამ. რეზონატორით <span class="fcode">[CKSEL=1001]</span></label></li>
+      <li><input type="radio" name="cksel" id="ck6" value="1111" onchange="recalcClassic()"><label for="ck6">შიდა გენერატორი მაღალისიხშირის გარე კვარც. ან კერამ. რეზონატორით<span class="fcode">[CKSEL=1111]</span></label></li>
+      <li><input type="radio" name="cksel" id="ck7" value="0000" onchange="recalcClassic()"><label for="ck7">გარეშე სატაქტო გენერატორიდან <span class="fcode">[CKSEL=0000]</span></label></li>
+    </ul>
+  </div>
+
+  <!-- გაშვების დრო -->
+  <div class="radio-group">
+    <div class="radio-group-title">გაშვების დროის შერჩევა (SUT)</div>
+    <ul class="radio-list">
+      <li><input type="radio" name="sut" id="sut0" value="00" onchange="recalcClassic()"><label for="sut0">6 CK / 14 CK + 0 ms <span class="fcode">[SUT=00]</span></label></li>
+      <li><input type="radio" name="sut" id="sut1" value="01" onchange="recalcClassic()"><label for="sut1">6 CK / 14 CK + 4.1 ms <span class="fcode">[SUT=01]</span></label></li>
+      <li><input type="radio" name="sut" id="sut2" value="10" checked onchange="recalcClassic()"><label for="sut2">6 CK / 14 CK + 65 ms <span class="fcode">[SUT=10]</span></label></li>
+      <li><input type="radio" name="sut" id="sut3" value="11" onchange="recalcClassic()"><label for="sut3">რეზერვირებული <span class="fcode">[SUT=11]</span></label></li>
+    </ul>
+  </div>
+
+  <!-- Low fuse checkboxes -->
+  <ul class="feat-list" style="margin-bottom:.9rem">
+    <li>
+      <input type="checkbox" id="ckout" onchange="recalcClassic()">
+      <label for="ckout">გარეთ გამომავალი სატაქტო სიგნალი გარე მოწყობილობების სინქრონიზაციისათვის PORTB0-ზე <span class="fcode">[CKOUT=0]</span></label>
+    </li>
+    <li>
+      <input type="checkbox" id="ckdiv8" checked onchange="recalcClassic()">
+      <label for="ckdiv8">სატაქტი სიხშირის გაყოფა 8-ზე  <span class="fcode">[CKDIV8=0]</span></label>
+    </li>
+  </ul>
+
+  <!-- BOD -->
+  <div class="radio-group">
+    <div class="radio-group-title">დაბალი ძაბვის დეტექტორის (BOD) ტრიგერის დონე</div>
+    <ul class="radio-list">
+      <li><input type="radio" name="bod" id="bod7" value="111" checked onchange="recalcClassic()"><label for="bod7">BOD გამორთულია <span class="fcode">[BODLEVEL=111]</span></label></li>
+      <li><input type="radio" name="bod" id="bod6" value="110" onchange="recalcClassic()"><label for="bod6">1.8 V <span class="fcode">[BODLEVEL=110]</span></label></li>
+      <li><input type="radio" name="bod" id="bod5" value="101" onchange="recalcClassic()"><label for="bod5">2.7 V <span class="fcode">[BODLEVEL=101]</span></label></li>
+      <li><input type="radio" name="bod" id="bod4" value="100" onchange="recalcClassic()"><label for="bod4">4.3 V <span class="fcode">[BODLEVEL=100]</span></label></li>
+    </ul>
+  </div>
+
+  <!-- High fuse checkboxes -->
+  <ul class="feat-list" style="margin-bottom:.9rem">
+    <li>
+      <input type="checkbox" id="eesave" onchange="recalcClassic()">
+      <label for="eesave">EEPROM შენარჩუნება ჩიპის წაშლის ციკლში <span class="fcode">[EESAVE=0]</span></label>
+    </li>
+    <li>
+      <input type="checkbox" id="wdton" onchange="recalcClassic()">
+      <label for="wdton">Watchdog ტაიმერი ყოველთვის ჩართულია <span class="fcode">[WDTON=0]</span></label>
+    </li>
+    <li>
+      <input type="checkbox" id="spien" checked onchange="recalcClassic()">
+      <label for="spien">SPI სერიული პროგრამირება ჩართულია <span class="fcode">[SPIEN=0]</span></label>
+    </li>
+    <li>
+      <input type="checkbox" id="dwen" onchange="recalcClassic()">
+      <label for="dwen">debugWIRE ჩართვა <span class="fcode">[DWEN=0]</span></label>
+    </li>
+    <li>
+      <input type="checkbox" id="rstdisbl" onchange="recalcClassic()">
+      <label for="rstdisbl">RESET გამორთვა (PC6 — შემავალი/გამომავალი პინი) <span class="fcode">[RSTDISBL=0]</span></label>
+    </li>
+  </ul>
+
+  <!-- BOOTSZ -->
+  <div class="radio-group">
+    <div class="radio-group-title">ჩამტვირთველის ზომა (BOOTSZ)</div>
+    <ul class="radio-list">
+      <li><input type="radio" name="bootsz" id="bsz3" value="11" checked onchange="recalcClassic()"><label for="bsz3">256 სიტყვა — გაშვების მისამართი $3F00 <span class="fcode">[BOOTSZ=11]</span></label></li>
+      <li><input type="radio" name="bootsz" id="bsz2" value="10" onchange="recalcClassic()"><label for="bsz2">512 სიტყვა — გაშვების მისამართი $3E00 <span class="fcode">[BOOTSZ=10]</span></label></li>
+      <li><input type="radio" name="bootsz" id="bsz1" value="01" onchange="recalcClassic()"><label for="bsz1">1024 სიტყვა — გაშვების მისამართი $3C00 <span class="fcode">[BOOTSZ=01]</span></label></li>
+      <li><input type="radio" name="bootsz" id="bsz0" value="00" onchange="recalcClassic()"><label for="bsz0">2048 სიტყვა — გაშვების მისამართი $3800 <span class="fcode">[BOOTSZ=00]</span></label></li>
+    </ul>
+  </div>
+
+  <ul class="feat-list">
+    <li>
+      <input type="checkbox" id="bootrst" onchange="recalcClassic()">
+      <label for="bootrst">ჩამტვირთველის გადატვირთვის ვექტორი ჩართულია (ნაგულისხმევი=$0000) <span class="fcode">[BOOTRST=0]</span></label>
+    </li>
+  </ul>
+</div>
+
+<!-- კონფიგურაციის სექცია — ახალი AVR (UPDI) -->
+<div id="sec-updi" class="section dyn-section">
+  <div class="section-title">ფუნქციის კონფიგურაცია — ახალი AVR (UPDI)</div>
+  <p class="section-desc">ATtiny 0/1/2-სერია, AVR DA/DB/DD/EA. პროგრამირება UPDI ინტერფეისით. ყველა ცვლილება მყისიერად ამოქმედდება.</p>
+
+  <div class="radio-group">
+    <div class="radio-group-title">FUSE.OSCCFG — სისტემის სიხშირე</div>
+    <ul class="radio-list">
+      <li><input type="radio" name="updi_clk" id="uc0" value="0x02" checked onchange="recalcUPDI()"><label for="uc0">20 MHz შიდა  გენერატორი <span class="fcode">[FREQSEL=0x2]</span></label></li>
+      <li><input type="radio" name="updi_clk" id="uc1" value="0x01" onchange="recalcUPDI()"><label for="uc1">16 MHz შიდა  გენერატორი <span class="fcode">[FREQSEL=0x1]</span></label></li>
+    </ul>
+  </div>
+
+  <div class="radio-group">
+    <div class="radio-group-title">FUSE.SYSCFG0 — სისტემის კონფიგურაცია 0</div>
+    <ul class="radio-list">
+      <li><input type="radio" name="updi_eesave" id="ue0" value="1" checked onchange="recalcUPDI()"><label for="ue0">EEPROM არ ინახება ჩიპის წაშლის დროს <span class="fcode">[EESAVE=0]</span></label></li>
+      <li><input type="radio" name="updi_eesave" id="ue1" value="0" onchange="recalcUPDI()"><label for="ue1">EEPROM ინახება ჩიპის წაშლის დროს <span class="fcode">[EESAVE=1]</span></label></li>
+    </ul>
+  </div>
+
+  <div class="radio-group">
+    <div class="radio-group-title">FUSE.SYSCFG0 — RESET პინის კონფიგურაცია</div>
+    <ul class="radio-list">
+      <li><input type="radio" name="updi_rst" id="ur0" value="0" checked onchange="recalcUPDI()"><label for="ur0">UPDI (ნაგულისხმევი) <span class="fcode">[RSTPINCFG=0x0]</span></label></li>
+      <li><input type="radio" name="updi_rst" id="ur1" value="1" onchange="recalcUPDI()"><label for="ur1">GPIO <span class="fcode">[RSTPINCFG=0x1]</span></label></li>
+      <li><input type="radio" name="updi_rst" id="ur2" value="2" onchange="recalcUPDI()"><label for="ur2">RESET პინი <span class="fcode">[RSTPINCFG=0x2]</span></label></li>
+    </ul>
+  </div>
+
+  <div class="radio-group">
+    <div class="radio-group-title">FUSE.SYSCFG1 — Watchdog კონფიგურაცია</div>
+    <ul class="radio-list">
+      <li><input type="radio" name="updi_wdt" id="uw0" value="0x07" checked onchange="recalcUPDI()"><label for="uw0">WDT გამორთულია <span class="fcode">[PERIOD=0x0]</span></label></li>
+      <li><input type="radio" name="updi_wdt" id="uw1" value="0x01" onchange="recalcUPDI()"><label for="uw1">WDT 8 ms <span class="fcode">[PERIOD=0x1]</span></label></li>
+      <li><input type="radio" name="updi_wdt" id="uw2" value="0x02" onchange="recalcUPDI()"><label for="uw2">WDT 16 ms <span class="fcode">[PERIOD=0x2]</span></label></li>
+      <li><input type="radio" name="updi_wdt" id="uw3" value="0x04" onchange="recalcUPDI()"><label for="uw3">WDT 125 ms <span class="fcode">[PERIOD=0x4]</span></label></li>
+      <li><input type="radio" name="updi_wdt" id="uw4" value="0x06" onchange="recalcUPDI()"><label for="uw4">WDT 1 s <span class="fcode">[PERIOD=0x6]</span></label></li>
+      <li><input type="radio" name="updi_wdt" id="uw5" value="0x0A" onchange="recalcUPDI()"><label for="uw5">WDT 8 s <span class="fcode">[PERIOD=0xA]</span></label></li>
+    </ul>
+  </div>
+
+  <div class="radio-group">
+    <div class="radio-group-title">FUSE.APPEND / FUSE.BOOTEND — Flash სეგმენტები</div>
+    <ul class="radio-list">
+      <li><input type="radio" name="updi_boot" id="ub0" value="0x00" checked onchange="recalcUPDI()"><label for="ub0">Flash-ის გამოყოფა არ არის (მთელი Flash = Application) <span class="fcode">[BOOTEND=0x00]</span></label></li>
+      <li><input type="radio" name="updi_boot" id="ub1" value="0x01" onchange="recalcUPDI()"><label for="ub1">256 ბაიტი Boot სეგმენტი <span class="fcode">[BOOTEND=0x01]</span></label></li>
+      <li><input type="radio" name="updi_boot" id="ub2" value="0x02" onchange="recalcUPDI()"><label for="ub2">512 ბაიტი Boot სეგმენტი <span class="fcode">[BOOTEND=0x02]</span></label></li>
+      <li><input type="radio" name="updi_boot" id="ub3" value="0x04" onchange="recalcUPDI()"><label for="ub3">1024 ბაიტი Boot სეგმენტი <span class="fcode">[BOOTEND=0x04]</span></label></li>
+    </ul>
+  </div>
+</div>
+
+<!-- ATxmega სეგმენტი -->
+<div id="sec-xmega" class="section dyn-section">
+  <div class="section-title">ფუნქციის კონფიგურაცია — ATxmega</div>
+  <p class="section-desc">ATxmega სერია — JTAG/PDI ინტერფეისი. ყველა ცვლილება მყისიერად ამოქმედდება.</p>
+
+  <div class="radio-group">
+    <div class="radio-group-title">BOD — დაბალი ძაბვის დეტექტორი (FUSE.FUSEBYTE1)</div>
+    <ul class="radio-list">
+      <li><input type="radio" name="xbod" id="xb0" value="0xFF" checked onchange="recalcXmega()"><label for="xb0">BOD გამორთულია <span class="fcode">[BODLEVEL=0xFF]</span></label></li>
+      <li><input type="radio" name="xbod" id="xb1" value="0xF6" onchange="recalcXmega()"><label for="xb1">BOD 1.6 V <span class="fcode">[BODLEVEL=0xF6]</span></label></li>
+      <li><input type="radio" name="xbod" id="xb2" value="0xF8" onchange="recalcXmega()"><label for="xb2">BOD 1.8 V <span class="fcode">[BODLEVEL=0xF8]</span></label></li>
+      <li><input type="radio" name="xbod" id="xb3" value="0xFA" onchange="recalcXmega()"><label for="xb3">BOD 2.0 V <span class="fcode">[BODLEVEL=0xFA]</span></label></li>
+      <li><input type="radio" name="xbod" id="xb4" value="0xFC" onchange="recalcXmega()"><label for="xb4">BOD 2.6 V <span class="fcode">[BODLEVEL=0xFC]</span></label></li>
+      <li><input type="radio" name="xbod" id="xb5" value="0xFD" onchange="recalcXmega()"><label for="xb5">BOD 2.8 V <span class="fcode">[BODLEVEL=0xFD]</span></label></li>
+      <li><input type="radio" name="xbod" id="xb6" value="0xFE" onchange="recalcXmega()"><label for="xb6">BOD 3.0 V <span class="fcode">[BODLEVEL=0xFE]</span></label></li>
+    </ul>
+  </div>
+
+  <ul class="feat-list">
+    <li>
+      <input type="checkbox" id="x_jtagen" checked onchange="recalcXmega()">
+      <label for="x_jtagen">JTAG ინტერფეისი ჩართულია <span class="fcode">[JTAGEN=0]</span></label>
+    </li>
+    <li>
+      <input type="checkbox" id="x_wdlock" onchange="recalcXmega()">
+      <label for="x_wdlock">Watchdog დაყენებები დაბლოკილია <span class="fcode">[WDLOCK=0]</span></label>
+    </li>
+  </ul>
+</div>
+
+<!-- ბიტების ცხრილი -->
+<div id="sec-table" class="section dyn-section">
+  <div class="section-title collapsible" onclick="toggleTable()" style="cursor:pointer;user-select:none;display:flex;align-items:center;justify-content:space-between">
+    <span>კონფიგურაციის ბიტების ხელით კონფიგურაცია</span>
+    <span id="tbl-arrow" style="font-size:12px;color:#888;transition:transform .2s;transform:rotate(-90deg)">&#9660;</span>
+  </div>
+  <div id="tbl-body" style="display:none">
+  <p class="section-desc">
+    ბიტებზე დაწკაპება მყისიერად ასახავს ცვლილებას ზემოთ და გამომავალ მნიშვნელობებში.
+    &nbsp;☐ = დაუპროგრამებელი (1) &nbsp;|&nbsp; ☑ = დაპროგრამებული (0)
+  </p>
+  <div class="tbl-wrap">
+    <table class="bits">
+      <thead>
+        <tr>
+          <th style="width:42px">ბიტი</th>
+          <th>დაბალი (Low)</th>
+          <th>მაღალი (High)</th>
+          <th>გაფართოებული (Ext)</th>
+          <th>Lock Bit</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="bn">7</td>
+          <td><label class="tbl-bit"><input type="checkbox" id="tb_ckdiv8" onchange="tblBitChanged()"> <span class="bname">CKDIV8</span></label><div class="bdesc">სატაქტო სიხშირის გაყოფა 8-ზე</div></td>
+          <td><label class="tbl-bit"><input type="checkbox" id="tb_rstdisbl" onchange="tblBitChanged()"> <span class="bname">RSTDISBL</span></label><div class="bdesc">RESET გამორთვა</div></td>
+          <td><span style="color:#ccc">—</span></td>
+          <td><span style="color:#ccc">—</span></td>
+        </tr>
+        <tr>
+          <td class="bn">6</td>
+          <td><label class="tbl-bit"><input type="checkbox" id="tb_ckout" onchange="tblBitChanged()"> <span class="bname">CKOUT</span></label><div class="bdesc">სატაქტო სიხშირის გატანა გარეთ</div></td>
+          <td><label class="tbl-bit"><input type="checkbox" id="tb_dwen" onchange="tblBitChanged()"> <span class="bname">DWEN</span></label><div class="bdesc">debugWIRE ჩართვა</div></td>
+          <td><span style="color:#ccc">—</span></td>
+          <td><span style="color:#ccc">—</span></td>
+        </tr>
+        <tr>
+          <td class="bn">5</td>
+          <td><label class="tbl-bit"><input type="checkbox" id="tb_sut1" onchange="tblBitChanged()"> <span class="bname">SUT1</span></label><div class="bdesc">გაშვების დრო [1]</div></td>
+          <td><label class="tbl-bit"><input type="checkbox" id="tb_spien" onchange="tblBitChanged()"> <span class="bname">SPIEN</span></label><div class="bdesc">SPI პროგრამირება</div></td>
+          <td><span style="color:#ccc">—</span></td>
+          <td><label class="tbl-bit"><input type="checkbox" id="lb_blb12" onchange="recalcLockBits()"> <span class="bname">BLB12</span></label><div class="bdesc">Boot Lock [1][2]</div></td>
+        </tr>
+        <tr>
+          <td class="bn">4</td>
+          <td><label class="tbl-bit"><input type="checkbox" id="tb_sut0" onchange="tblBitChanged()"> <span class="bname">SUT0</span></label><div class="bdesc">გაშვების დრო [0]</div></td>
+          <td><label class="tbl-bit"><input type="checkbox" id="tb_wdton" onchange="tblBitChanged()"> <span class="bname">WDTON</span></label><div class="bdesc">Watchdog ყოველთვის ჩართული</div></td>
+          <td><span style="color:#ccc">—</span></td>
+          <td><label class="tbl-bit"><input type="checkbox" id="lb_blb11" onchange="recalcLockBits()"> <span class="bname">BLB11</span></label><div class="bdesc">Boot Lock [1][1]</div></td>
+        </tr>
+        <tr>
+          <td class="bn">3</td>
+          <td><label class="tbl-bit"><input type="checkbox" id="tb_cksel3" onchange="tblBitChanged()"> <span class="bname">CKSEL3</span></label><div class="bdesc">ტაქტირების წყარო [3]</div></td>
+          <td><label class="tbl-bit"><input type="checkbox" id="tb_eesave" onchange="tblBitChanged()"> <span class="bname">EESAVE</span></label><div class="bdesc">EEPROM შენარჩუნება</div></td>
+          <td><span style="color:#ccc">—</span></td>
+          <td><label class="tbl-bit"><input type="checkbox" id="lb_blb02" onchange="recalcLockBits()"> <span class="bname">BLB02</span></label><div class="bdesc">Boot Lock [0][2]</div></td>
+        </tr>
+        <tr>
+          <td class="bn">2</td>
+          <td><label class="tbl-bit"><input type="checkbox" id="tb_cksel2" onchange="tblBitChanged()"> <span class="bname">CKSEL2</span></label><div class="bdesc">ტაქტირების წყარო [2]</div></td>
+          <td><label class="tbl-bit"><input type="checkbox" id="tb_bootsz1" onchange="tblBitChanged()"> <span class="bname">BOOTSZ1</span></label><div class="bdesc">ჩამტვირთველის ზომა [1]</div></td>
+          <td><label class="tbl-bit"><input type="checkbox" id="tb_bodlevel2" onchange="tblBitChanged()"> <span class="bname">BODLEVEL2</span></label><div class="bdesc">BOD დონე [2]</div></td>
+          <td><label class="tbl-bit"><input type="checkbox" id="lb_blb01" onchange="recalcLockBits()"> <span class="bname">BLB01</span></label><div class="bdesc">Boot Lock [0][1]</div></td>
+        </tr>
+        <tr>
+          <td class="bn">1</td>
+          <td><label class="tbl-bit"><input type="checkbox" id="tb_cksel1" onchange="tblBitChanged()"> <span class="bname">CKSEL1</span></label><div class="bdesc">ტაქტირების წყარო [1]</div></td>
+          <td><label class="tbl-bit"><input type="checkbox" id="tb_bootsz0" onchange="tblBitChanged()"> <span class="bname">BOOTSZ0</span></label><div class="bdesc">ჩამტვირთველის ზომა [0]</div></td>
+          <td><label class="tbl-bit"><input type="checkbox" id="tb_bodlevel1" onchange="tblBitChanged()"> <span class="bname">BODLEVEL1</span></label><div class="bdesc">BOD დონე [1]</div></td>
+          <td><label class="tbl-bit"><input type="checkbox" id="lb_lb2" onchange="recalcLockBits()"> <span class="bname">LB2</span></label><div class="bdesc">Lock Bit [2]</div></td>
+        </tr>
+        <tr>
+          <td class="bn">0</td>
+          <td><label class="tbl-bit"><input type="checkbox" id="tb_cksel0" onchange="tblBitChanged()"> <span class="bname">CKSEL0</span></label><div class="bdesc">ტაქტირების წყარო [0]</div></td>
+          <td><label class="tbl-bit"><input type="checkbox" id="tb_bootrst" onchange="tblBitChanged()"> <span class="bname">BOOTRST</span></label><div class="bdesc">გადატვირთვის ვექტორი</div></td>
+          <td><label class="tbl-bit"><input type="checkbox" id="tb_bodlevel0" onchange="tblBitChanged()"> <span class="bname">BODLEVEL0</span></label><div class="bdesc">BOD დონე [0]</div></td>
+          <td><label class="tbl-bit"><input type="checkbox" id="lb_lb1" onchange="recalcLockBits()"> <span class="bname">LB1</span></label><div class="bdesc">Lock Bit [1]</div></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  </div><!-- /tbl-body -->
+</div>
+
+<!-- მიმდინარე პარამეტრები -->
+<div id="sec-values" class="section dyn-section">
+  <div class="section-title">მიმდინარე პარამეტრები</div>
+  <p class="section-desc">
+    თექვსმეტობითი მნიშვნელობები, რომლებიც მიკროკონტროლერში დასაპროგრამებელია.
+    შეგიძლიათ ხელით ჩაწეროთ მნიშვნელობები — <strong>ცვლილება მყისიერად აისახება ზედა ველში!</strong>
+  </p>
+  <div class="vals-grid">
+    <div class="val-box" id="box-lf">
+      <div class="val-lbl">დაბალი ბაიტი (Low)</div>
+      <div class="val-row"><span class="val-pfx">0x</span><input class="val-in" id="lf" value="62" maxlength="2" oninput="fromHex()"></div>
+    </div>
+    <div class="val-box" id="box-hf">
+      <div class="val-lbl">მაღალი ბაიტი (High)</div>
+      <div class="val-row"><span class="val-pfx">0x</span><input class="val-in" id="hf" value="D9" maxlength="2" oninput="fromHex()"></div>
+    </div>
+    <div class="val-box" id="box-ef">
+      <div class="val-lbl">გაფართოებული ბაიტი (Ext)</div>
+      <div class="val-row"><span class="val-pfx">0x</span><input class="val-in" id="ef" value="FF" maxlength="2" oninput="fromHex()"></div>
+    </div>
+    <div class="val-box hidden" id="box-f0">
+      <div class="val-lbl">FUSE0 (WDTCFG)</div>
+      <div class="val-row"><span class="val-pfx">0x</span><input class="val-in" id="f0" value="00" maxlength="2" oninput="fromHex()"></div>
+    </div>
+    <div class="val-box hidden" id="box-f1">
+      <div class="val-lbl">FUSE1 (BODCFG)</div>
+      <div class="val-row"><span class="val-pfx">0x</span><input class="val-in" id="f1" value="00" maxlength="2" oninput="fromHex()"></div>
+    </div>
+    <div class="val-box hidden" id="box-f2">
+      <div class="val-lbl">FUSE2 (OSCCFG)</div>
+      <div class="val-row"><span class="val-pfx">0x</span><input class="val-in" id="f2" value="02" maxlength="2" oninput="fromHex()"></div>
+    </div>
+    <div class="val-box hidden" id="box-f4">
+      <div class="val-lbl">FUSE4 (SYSCFG0)</div>
+      <div class="val-row"><span class="val-pfx">0x</span><input class="val-in" id="f4" value="F6" maxlength="2" oninput="fromHex()"></div>
+    </div>
+    <div class="val-box hidden" id="box-f5">
+      <div class="val-lbl">FUSE5 (SYSCFG1)</div>
+      <div class="val-row"><span class="val-pfx">0x</span><input class="val-in" id="f5" value="C9" maxlength="2" oninput="fromHex()"></div>
+    </div>
+    <div class="val-box hidden" id="box-f6">
+      <div class="val-lbl">FUSE6 (APPEND)</div>
+      <div class="val-row"><span class="val-pfx">0x</span><input class="val-in" id="f6" value="00" maxlength="2" oninput="fromHex()"></div>
+    </div>
+    <div class="val-box hidden" id="box-f7">
+      <div class="val-lbl">FUSE7 (BOOTEND)</div>
+      <div class="val-row"><span class="val-pfx">0x</span><input class="val-in" id="f7" value="00" maxlength="2" oninput="fromHex()"></div>
+    </div>
+    <div class="val-box" id="box-lk">
+      <div class="val-lbl">Lock Byte</div>
+      <div class="val-row"><span class="val-pfx">0x</span><input class="val-in" id="lockbyte" value="FF" maxlength="2" oninput="lockFromHex()"></div>
+    </div>
+  </div>
+  <div class="avr-block">
+    <span class="avr-lbl">AVRDUDE:</span>
+    <span class="avr-cmd" id="avrcmd">-U lfuse:w:0x62:m -U hfuse:w:0xD9:m -U efuse:w:0xFF:m -U lock:w:0xFF:m</span>
+    <button class="copy-btn" onclick="copyCmd()">&#128203; კოპირება</button>
+  </div>
+  <div class="note">
+    <strong>შენიშვნა:</strong> ზოგიერთი მნიშვნელობა შეიცავს განუსაზღვრელ ბიტებს (დაყენებული „1"-ზე). თუ განუსაზღვრელი ბიტები დგას „0"-ზე, შესაძლოა ამან ვერიფიკაციის შეცდომები გამოიწვიოს.
+  </div>
+</div>
+
+<!-- no device selected -->
+<div id="sec-welcome" class="section" style="text-align:center;padding:2.5rem 1rem">
+  <div style="max-width:480px;margin:0 auto">
+    <!-- ჩიპის SVG ილუსტრაცია -->
+    <svg viewBox="0 0 200 200" width="160" height="160" style="margin-bottom:1.5rem;display:block;margin-left:auto;margin-right:auto" xmlns="http://www.w3.org/2000/svg">
+      <!-- ჩარჩო -->
+      <rect x="50" y="50" width="100" height="100" rx="6" fill="#1a1a1a" stroke="#444" stroke-width="2"/>
+      <!-- შიდა ბირთვი -->
+      <rect x="68" y="68" width="64" height="64" rx="4" fill="#2d2d2d" stroke="#555" stroke-width="1"/>
+      <!-- ტექსტი -->
+      <text x="100" y="96" text-anchor="middle" fill="#dce8f5" font-size="11" font-family="Arial" font-weight="bold">8 bit</text>
+      <text x="100" y="112" text-anchor="middle" fill="#4a9eff" font-size="13" font-family="Arial" font-weight="bold">AVR®</text>
+      <text x="100" y="126" text-anchor="middle" fill="#888" font-size="7" font-family="Arial">MICROCHIP</text>
+      <!-- ზედა პინები -->
+      <line x1="70" y1="50" x2="70" y2="35" stroke="#888" stroke-width="3" stroke-linecap="round"/>
+      <line x1="85" y1="50" x2="85" y2="35" stroke="#888" stroke-width="3" stroke-linecap="round"/>
+      <line x1="100" y1="50" x2="100" y2="35" stroke="#888" stroke-width="3" stroke-linecap="round"/>
+      <line x1="115" y1="50" x2="115" y2="35" stroke="#888" stroke-width="3" stroke-linecap="round"/>
+      <line x1="130" y1="50" x2="130" y2="35" stroke="#888" stroke-width="3" stroke-linecap="round"/>
+      <!-- ქვედა პინები -->
+      <line x1="70" y1="150" x2="70" y2="165" stroke="#888" stroke-width="3" stroke-linecap="round"/>
+      <line x1="85" y1="150" x2="85" y2="165" stroke="#888" stroke-width="3" stroke-linecap="round"/>
+      <line x1="100" y1="150" x2="100" y2="165" stroke="#888" stroke-width="3" stroke-linecap="round"/>
+      <line x1="115" y1="150" x2="115" y2="165" stroke="#888" stroke-width="3" stroke-linecap="round"/>
+      <line x1="130" y1="150" x2="130" y2="165" stroke="#888" stroke-width="3" stroke-linecap="round"/>
+      <!-- მარცხენა პინები -->
+      <line x1="50" y1="70" x2="35" y2="70" stroke="#888" stroke-width="3" stroke-linecap="round"/>
+      <line x1="50" y1="85" x2="35" y2="85" stroke="#888" stroke-width="3" stroke-linecap="round"/>
+      <line x1="50" y1="100" x2="35" y2="100" stroke="#888" stroke-width="3" stroke-linecap="round"/>
+      <line x1="50" y1="115" x2="35" y2="115" stroke="#888" stroke-width="3" stroke-linecap="round"/>
+      <line x1="50" y1="130" x2="35" y2="130" stroke="#888" stroke-width="3" stroke-linecap="round"/>
+      <!-- მარჯვენა პინები -->
+      <line x1="150" y1="70" x2="165" y2="70" stroke="#888" stroke-width="3" stroke-linecap="round"/>
+      <line x1="150" y1="85" x2="165" y2="85" stroke="#888" stroke-width="3" stroke-linecap="round"/>
+      <line x1="150" y1="100" x2="165" y2="100" stroke="#888" stroke-width="3" stroke-linecap="round"/>
+      <line x1="150" y1="115" x2="165" y2="115" stroke="#888" stroke-width="3" stroke-linecap="round"/>
+      <line x1="150" y1="130" x2="165" y2="130" stroke="#888" stroke-width="3" stroke-linecap="round"/>
+      <!-- კუთხის მარკერი -->
+      <circle cx="58" cy="58" r="3" fill="#4a9eff"/>
+    </svg>
+    <div style="font-size:24px;font-weight:700;color:#1a3a5c;margin-bottom:.6rem;line-height:1.3">
+      AVR® 8 ბიტიანი მიკროკონტროლერების<br>კონფიგურაციის ბიტების კალკულატორი
+    </div>
+    <div style="background:#edf4ff;border:1px solid #b8d0f0;border-radius:10px;padding:.9rem 1.5rem;font-size:13px;color:#1a5fa8;margin-top:1.5rem;line-height:1.7">
+      &#9650; გთხოვთ, ზემოთ აირჩიოთ AVR მიკროკონტროლერი
+    </div>
+  </div>
+</div>
+
+<!-- Lock Bit Byte -->
+<div id="sec-lock" class="section" style="display:none">
+  <div class="section-title collapsible" onclick="toggleLock()" style="cursor:pointer;user-select:none;display:flex;align-items:center;justify-content:space-between">
+    <span>Lock Bit Byte (დაბლოკვის ბიტები)</span>
+    <span id="lock-arrow" style="font-size:12px;color:#888;transition:transform .2s;transform:rotate(-90deg)">&#9660;</span>
+  </div>
+  <div id="lock-body" style="display:none">
+    <p class="section-desc" style="margin-bottom:.6rem">
+      ეს ბიტები გამოიყენება ჩიპში ჩაწერილი კოდის დასაცავად, რათა მესამე, გარეშე პირმა ვერ შეძლოს თქვენი პროგრამის წაკითხვა (Read) ან შეცვლა (Copy/Write).
+      <br>
+      <strong>⚠ გაფრთხილება:</strong> Lock Bit-ების დაყენების შემდეგ ჩიპის განბლოკვას (მათი ჭდეების მოხსნას) მოყვება სრული Chip Erase, რაც Flash-ს და EEPROM-ს სრულად წაშლის.
+    </p>
+
+    <!-- ინფორმაციის ჩაკეცვადი ტაბი -->
+    <div style="margin-bottom:.9rem">
+      <div onclick="toggleLockInfo()" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;padding:4px 12px;border:1px solid #c8d5ec;border-radius:20px;background:#edf2fb;font-size:12.5px;color:#1a5fa8;user-select:none;transition:background .15s">
+        <span>&#9432; ინფორმაცია</span>
+        <span id="lockinfo-arrow" style="font-size:11px;transition:transform .2s;transform:rotate(-90deg)">&#9660;</span>
+      </div>
+      <div id="lockinfo-body" style="display:none;margin-top:.6rem;background:#f5f9ff;border:1px solid #c8d5ec;border-radius:7px;padding:.75rem 1rem">
+        <p style="font-size:12.5px;color:#333;line-height:1.7;margin:0">
+          <strong>BLB</strong> — Boot Lock Bit (ჩამტვირთველის (Bootloader-ის) ბლოკირების ბიტი).<br>
+          <strong>BLB0</strong> — ნიშნავს Application (მთავარი პროგრამის) სექტორის დაცვას.<br>
+          <strong>BLB1</strong> — ნიშნავს Boot Loader (ჩამტვირთველის) სექტორის დაცვას.<br>
+          <strong>SPM</strong> — Store Program Memory (პროგრამის  მეხსიერების ჩაწერის ინსტრუქცია (ბრძანება)).<br>
+          <strong>LPM</strong> — Load Program Memory (პროგრამის მეხსიერების წაკითხვის ინსტრუქცია).
+        </p>
+      </div>
+    </div>
+
+    <div class="radio-group">
+      <div class="radio-group-title">LB2, LB1 — ჩიპის ზოგადი დაცვა (Lock Bits)</div>
+      <ul class="radio-list">
+        <li><input type="radio" name="lb" id="lb3" value="11" checked onchange="recalcLock()">
+          <label for="lb3">დაცვა გამორთულია — Flash და EEPROM თავისუფლად ხელმისაწვდომია წაკითხვა/რედაქტირებისათვის <span class="fcode">[LB=11]</span></label></li>
+        <li><input type="radio" name="lb" id="lb2" value="10" onchange="recalcLock()">
+          <label for="lb2">პროგრამირება აკრძალულია — SPM/JTAG ვერ ჩაწერს, წაკითხვა შესაძლებელია <span class="fcode">[LB=10]</span></label></li>
+        <li><input type="radio" name="lb" id="lb1" value="00" onchange="recalcLock()">
+          <label for="lb1">სრული დაცვა — პროგრამირებაც და წაკითხვაც აკრძალულია <span class="fcode">[LB=00]</span></label></li>
+      </ul>
+    </div>
+
+    <div class="radio-group">
+      <div class="radio-group-title">BLB02, BLB01 — აპლიკაციის სექტორის დაცვა Bootloader-ის მხრიდან</div>
+      <ul class="radio-list">
+        <li><input type="radio" name="blb0" id="blb03" value="11" checked onchange="recalcLock()">
+          <label for="blb03">შეზღუდვა არ არის <span class="fcode">[BLB0=11]</span></label></li>
+        <li><input type="radio" name="blb0" id="blb02" value="10" onchange="recalcLock()">
+          <label for="blb02">SPM ჩაწერა Application სექტორში აკრძალულია Bootloader-ის მხრიდან <span class="fcode">[BLB0=10]</span></label></li>
+        <li><input type="radio" name="blb0" id="blb01" value="00" onchange="recalcLock()">
+          <label for="blb01">SPM ჩაწერა და LPM წაკითხვა აპლიკაციის სექტორიდან აკრძალულია <span class="fcode">[BLB0=00]</span></label></li>
+        <li><input type="radio" name="blb0" id="blb00" value="01" onchange="recalcLock()">
+          <label for="blb00">LPM წაკითხვა აპლიკაციის სექტორიდან Bootloader-ის მხრიდან აკრძალულია <span class="fcode">[BLB0=01]</span></label></li>
+      </ul>
+    </div>
+
+    <div class="radio-group">
+      <div class="radio-group-title">BLB12, BLB11 — Bootloader სექტორის დაცვა აპლიკაციის მხრიდან</div>
+      <ul class="radio-list">
+        <li><input type="radio" name="blb1" id="blb13" value="11" checked onchange="recalcLock()">
+          <label for="blb13">შეზღუდვა არ არის <span class="fcode">[BLB1=11]</span></label></li>
+        <li><input type="radio" name="blb1" id="blb12" value="10" onchange="recalcLock()">
+          <label for="blb12">SPM ჩაწერა Bootloader სექტორში აკრძალულია აპლიკაციის მხრიდან <span class="fcode">[BLB1=10]</span></label></li>
+        <li><input type="radio" name="blb1" id="blb11" value="00" onchange="recalcLock()">
+          <label for="blb11">SPM ჩაწერა და LPM წაკითხვა Bootloader სექტორიდან აკრძალულია <span class="fcode">[BLB1=00]</span></label></li>
+        <li><input type="radio" name="blb1" id="blb10" value="01" onchange="recalcLock()">
+          <label for="blb10">LPM წაკითხვა Bootloader სექტორიდან აპლიკაციის მხრიდან აკრძალულია <span class="fcode">[BLB1=01]</span></label></li>
+      </ul>
+    </div>
+
+  </div><!-- /lock-body -->
+</div>
+
+<!-- CKSEL ბიტები და sut გაშვების დრო — საცნობარო ცხრილი -->
+<div id="sec-cksel" class="section" style="display:none">
+  <div class="section-title collapsible" onclick="toggleCksel()" style="cursor:pointer;user-select:none;display:flex;align-items:center;justify-content:space-between">
+    <span>CKSEL ბიტები და SUT გაშვების დრო — საცნობარო ცხრილი</span>
+    <span id="cksel-arrow" style="font-size:12px;color:#888;transition:transform .2s;transform:rotate(-90deg)">&#9660;</span>
+  </div>
+  <div id="cksel-body" style="display:none">
+    <p class="section-desc">CKSEL და SUT ბიტების ყველა შესაძლო კომბინაცია AVR-ებისთვის (სიაში ჩამოთვლილი ყველა AVR მოწყობილობებისთვის).<br>
+    <strong>შენიშვნა:</strong> CKSEL — Clock Selection (ტაქტირების წყაროს არჩევა), SUT — Start-up Time (გაშვების/სტარტის დრო).
+    </p>
+    <div class="tbl-wrap">
+      <table class="bits" style="font-size:12px">
+        <thead>
+          <tr>
+            <th style="width:55px">CKSEL</th>
+            <th style="width:30px">SUT</th>
+            <th>აღწერა</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td class="bname">0000</td><td class="bname">00</td><td>გარეშე გენერატორი; გაშვების დრო PWRDWN/RESET: 6 CK/14 CK + 0 ms</td></tr>
+          <tr><td class="bname">0000</td><td class="bname">01</td><td>გარეშე გენერატორი; გაშვების დრო PWRDWN/RESET: 6 CK/14 CK + 4.1 ms</td></tr>
+          <tr><td class="bname">0000</td><td class="bname">10</td><td>გარეშე გენერატორი; გაშვების დრო PWRDWN/RESET: 6 CK/14 CK + 65 ms</td></tr>
+          <tr style="background:#f0f8f0"><td class="bname">0010</td><td class="bname">00</td><td>შიდა RC Osc. 8 MHz; გაშვების დრო PWRDWN/RESET: 6 CK/14 CK + 0 ms</td></tr>
+          <tr style="background:#f0f8f0"><td class="bname">0010</td><td class="bname">01</td><td>შიდა RC Osc. 8 MHz; გაშვების დრო PWRDWN/RESET: 6 CK/14 CK + 4.1 ms</td></tr>
+          <tr style="background:#f0f8f0"><td class="bname">0010</td><td class="bname">10</td><td>შიდა RC Osc. 8 MHz; გაშვების დრო PWRDWN/RESET: 6 CK/14 CK + 65 ms &nbsp;<span class="badge">ნაგულისხმევი</span></td></tr>
+          <tr><td class="bname">0011</td><td class="bname">00</td><td>შიდა RC Osc. 128kHz; გაშვების დრო PWRDWN/RESET: 6 CK/14 CK + 0 ms</td></tr>
+          <tr><td class="bname">0011</td><td class="bname">01</td><td>შიდა RC Osc. 128kHz; გაშვების დრო PWRDWN/RESET: 6 CK/14 CK + 4.1 ms</td></tr>
+          <tr><td class="bname">0011</td><td class="bname">10</td><td>შიდა RC Osc. 128kHz; გაშვების დრო PWRDWN/RESET: 6 CK/14 CK + 65 ms</td></tr>
+          <tr style="background:#f0f8f0"><td class="bname">0100</td><td class="bname">00</td><td>შიდა გენერატ. დაბალი სიხშირის გარე კვარც. ან კერამ. რეზონატორით; გაშვების დრო PWRDWN/RESET: 1K CK/14 CK + 0 ms</td></tr>
+          <tr style="background:#f0f8f0"><td class="bname">0100</td><td class="bname">01</td><td>შიდა გენერატ. დაბალი სიხშირის გარე კვარც. ან კერამ. რეზონატორით; გაშვების დრო PWRDWN/RESET: 1K CK/14 CK + 4.1 ms</td></tr>
+          <tr style="background:#f0f8f0"><td class="bname">0100</td><td class="bname">10</td><td>შიდა გენერატ. დაბალი სიხშირის გარე კვარც. ან კერამ. რეზონატორით; გაშვების დრო PWRDWN/RESET: 1K CK/14 CK + 65 ms</td></tr>
+          <tr style="background:#f0f8f0"><td class="bname">0101</td><td class="bname">00</td><td>შიდა გენერატ. დაბალი სიხშირის გარე კვარც. ან კერამ. რეზონატორით; გაშვების დრო PWRDWN/RESET: 32K CK/14 CK + 0 ms</td></tr>
+          <tr style="background:#f0f8f0"><td class="bname">0101</td><td class="bname">01</td><td>შიდა გენერატ. დაბალი სიხშირის გარე კვარც. ან კერამ. რეზონატორით; გაშვების დრო PWRDWN/RESET: 32K CK/14 CK + 4.1 ms</td></tr>
+          <tr style="background:#f0f8f0"><td class="bname">0101</td><td class="bname">10</td><td>შიდა გენერატ. დაბალი სიხშირის გარე კვარც. ან კერამ. რეზონატორით; გაშვების დრო PWRDWN/RESET: 32K CK/14 CK + 65 ms</td></tr>
+          <tr><td class="bname">0110</td><td class="bname">00</td><td>გარეშე გენერატორიდან, სრული ამპლიტუდის იმპულსებით; გაშვების დრო PWRDWN/RESET: 258 CK/14 CK + 4.1 ms</td></tr>
+          <tr><td class="bname">0110</td><td class="bname">01</td><td>გარეშე გენერატორიდან, სრული ამპლიტუდის იმპულსებით; გაშვების დრო PWRDWN/RESET: 258 CK/14 CK + 65 ms</td></tr>
+          <tr><td class="bname">0110</td><td class="bname">10</td><td>გარეშე გენერატორიდან, სრული ამპლიტუდის იმპულსებით; გაშვების დრო PWRDWN/RESET: 1K CK/14 CK + 0 ms</td></tr>
+          <tr><td class="bname">0110</td><td class="bname">11</td><td>გარეშე გენერატორიდან, სრული ამპლიტუდის იმპულსებით; გაშვების დრო PWRDWN/RESET: 1K CK/14 CK + 4.1 ms</td></tr>
+          <tr><td class="bname">0111</td><td class="bname">00</td><td>გარეშე გენერატორიდან, სრული ამპლიტუდის იმპულსებით; გაშვების დრო PWRDWN/RESET: 1K CK/14 CK + 65 ms</td></tr>
+          <tr><td class="bname">0111</td><td class="bname">01</td><td>გარეშე გენერატორიდან, სრული ამპლიტუდის იმპულსებით; გაშვების დრო PWRDWN/RESET: 16K CK/14 CK + 0 ms</td></tr>
+          <tr><td class="bname">0111</td><td class="bname">10</td><td>გარეშე გენერატორიდან, სრული ამპლიტუდის იმპულსებით; გაშვების დრო PWRDWN/RESET: 16K CK/14 CK + 4.1 ms</td></tr>
+          <tr><td class="bname">0111</td><td class="bname">11</td><td>გარეშე გენერატორიდან, სრული ამპლიტუდის იმპულსებით; გაშვების დრო PWRDWN/RESET: 16K CK/14 CK + 65 ms</td></tr>
+          <tr style="background:#f0f8f0"><td class="bname">1000</td><td class="bname">00</td><td>შიდა გენერატორი გარე კვარც. ან კერამ. რეზონატორით (0.4–0.9 MHz); გაშვების დრო PWRDWN/RESET: 258 CK/14 CK + 4.1 ms</td></tr>
+          <tr style="background:#f0f8f0"><td class="bname">1000</td><td class="bname">01</td><td>შიდა გენერატორი გარე კვარც. ან კერამ. რეზონატორით (0.4–0.9 MHz); გაშვების დრო PWRDWN/RESET: 258 CK/14 CK + 65 ms</td></tr>
+          <tr style="background:#f0f8f0"><td class="bname">1000</td><td class="bname">10</td><td>შიდა გენერატორი გარე კვარც. ან კერამ. რეზონატორით (0.4–0.9 MHz); გაშვების დრო PWRDWN/RESET: 1K CK/14 CK + 0 ms</td></tr>
+          <tr style="background:#f0f8f0"><td class="bname">1000</td><td class="bname">11</td><td>შიდა გენერატორი გარე კვარც. ან კერამ. რეზონატორით (0.4–0.9 MHz); გაშვების დრო PWRDWN/RESET: 1K CK/14 CK + 4.1 ms</td></tr>
+          <tr style="background:#f0f8f0"><td class="bname">1001</td><td class="bname">00</td><td>შიდა გენერატორი გარე კვარც. ან კერამ. რეზონატორით (0.4–0.9 MHz); გაშვების დრო PWRDWN/RESET: 1K CK/14 CK + 65 ms</td></tr>
+          <tr style="background:#f0f8f0"><td class="bname">1001</td><td class="bname">01</td><td>შიდა გენერატორი გარე კვარც. ან კერამ. რეზონატორით (0.4–0.9 MHz); გაშვების დრო PWRDWN/RESET: 16K CK/14 CK + 0 ms</td></tr>
+          <tr style="background:#f0f8f0"><td class="bname">1001</td><td class="bname">10</td><td>შიდა გენერატორი გარე კვარც. ან კერამ. რეზონატორით (0.4–0.9 MHz); გაშვების დრო PWRDWN/RESET: 16K CK/14 CK + 4.1 ms</td></tr>
+          <tr style="background:#f0f8f0"><td class="bname">1001</td><td class="bname">11</td><td>შიდა გენერატორი გარე კვარც. ან კერამ. რეზონატორით (0.4–0.9 MHz); გაშვების დრო PWRDWN/RESET: 16K CK/14 CK + 65 ms</td></tr>
+          <tr><td class="bname">1010</td><td class="bname">00</td><td>შიდა გენერატორი გარე კვარც. ან კერამ. რეზონატორით (0.9–3.0 MHz); გაშვების დრო PWRDWN/RESET: 258 CK/14 CK + 4.1 ms</td></tr>
+          <tr><td class="bname">1010</td><td class="bname">01</td><td>შიდა გენერატორი გარე კვარც. ან კერამ. რეზონატორით (0.9–3.0 MHz); გაშვების დრო PWRDWN/RESET: 258 CK/14 CK + 65 ms</td></tr>
+          <tr><td class="bname">1010</td><td class="bname">10</td><td>შიდა გენერატორი გარე კვარც. ან კერამ. რეზონატორით (0.9–3.0 MHz); გაშვების დრო PWRDWN/RESET: 1K CK/14 CK + 0 ms</td></tr>
+          <tr><td class="bname">1010</td><td class="bname">11</td><td>შიდა გენერატორი გარე კვარც. ან კერამ. რეზონატორით (0.9–3.0 MHz); გაშვების დრო PWRDWN/RESET: 1K CK/14 CK + 4.1 ms</td></tr>
+          <tr><td class="bname">1011</td><td class="bname">00</td><td>შიდა გენერატორი გარე კვარც. ან კერამ. რეზონატორით (0.9–3.0 MHz); გაშვების დრო PWRDWN/RESET: 1K CK/14 CK + 65 ms</td></tr>
+          <tr><td class="bname">1011</td><td class="bname">01</td><td>შიდა გენერატორი გარე კვარც. ან კერამ. რეზონატორით (0.9–3.0 MHz); გაშვების დრო PWRDWN/RESET: 16K CK/14 CK + 0 ms</td></tr>
+          <tr><td class="bname">1011</td><td class="bname">10</td><td>შიდა გენერატორი გარე კვარც. ან კერამ. რეზონატორით (0.9–3.0 MHz); გაშვების დრო PWRDWN/RESET: 16K CK/14 CK + 4.1 ms</td></tr>
+          <tr><td class="bname">1011</td><td class="bname">11</td><td>შიდა გენერატორი გარე კვარც. ან კერამ. რეზონატორით (0.9–3.0 MHz); გაშვების დრო PWRDWN/RESET: 16K CK/14 CK + 65 ms</td></tr>
+          <tr style="background:#f0f8f0"><td class="bname">1100</td><td class="bname">00</td><td>შიდა გენერატორი გარე კვარც. ან კერამ. რეზონატორით (3.0–8.0 MHz); გაშვების დრო PWRDWN/RESET: 258 CK/14 CK + 4.1 ms</td></tr>
+          <tr style="background:#f0f8f0"><td class="bname">1100</td><td class="bname">01</td><td>შიდა გენერატორი გარე კვარც. ან კერამ. რეზონატორით (3.0–8.0 MHz); გაშვების დრო PWRDWN/RESET: 258 CK/14 CK + 65 ms</td></tr>
+          <tr style="background:#f0f8f0"><td class="bname">1100</td><td class="bname">10</td><td>შიდა გენერატორი გარე კვარც. ან კერამ. რეზონატორით (3.0–8.0 MHz); გაშვების დრო PWRDWN/RESET: 1K CK/14 CK + 0 ms</td></tr>
+          <tr style="background:#f0f8f0"><td class="bname">1100</td><td class="bname">11</td><td>შიდა გენერატორი გარე კვარც. ან კერამ. რეზონატორით (3.0–8.0 MHz); გაშვების დრო PWRDWN/RESET: 1K CK/14 CK + 4.1 ms</td></tr>
+          <tr style="background:#f0f8f0"><td class="bname">1101</td><td class="bname">00</td><td>შიდა გენერატორი გარე კვარც. ან კერამ. რეზონატორით (3.0–8.0 MHz); გაშვების დრო PWRDWN/RESET: 1K CK/14 CK + 65 ms</td></tr>
+          <tr style="background:#f0f8f0"><td class="bname">1101</td><td class="bname">01</td><td>შიდა გენერატორი გარე კვარც. ან კერამ. რეზონატორით (3.0–8.0 MHz); გაშვების დრო PWRDWN/RESET: 16K CK/14 CK + 0 ms</td></tr>
+          <tr style="background:#f0f8f0"><td class="bname">1101</td><td class="bname">10</td><td>შიდა გენერატორი გარე კვარც. ან კერამ. რეზონატორით (3.0–8.0 MHz); გაშვების დრო PWRDWN/RESET: 16K CK/14 CK + 4.1 ms</td></tr>
+          <tr style="background:#f0f8f0"><td class="bname">1101</td><td class="bname">11</td><td>შიდა გენერატორი გარე კვარც. ან კერამ. რეზონატორით (3.0–8.0 MHz); გაშვების დრო PWRDWN/RESET: 16K CK/14 CK + 65 ms</td></tr>
+          <tr><td class="bname">1110</td><td class="bname">00</td><td>შიდა გენერატორი გარე კვარც. ან კერამ. რეზონატორით (8.0+ MHz); გაშვების დრო PWRDWN/RESET: 258 CK/14 CK + 4.1 ms</td></tr>
+          <tr><td class="bname">1110</td><td class="bname">01</td><td>შიდა გენერატორი გარე კვარც. ან კერამ. რეზონატორით (8.0+ MHz); გაშვების დრო PWRDWN/RESET: 258 CK/14 CK + 65 ms</td></tr>
+          <tr><td class="bname">1110</td><td class="bname">10</td><td>შიდა გენერატორი გარე კვარც. ან კერამ. რეზონატორით (8.0+ MHz); გაშვების დრო PWRDWN/RESET: 1K CK/14 CK + 0 ms</td></tr>
+          <tr><td class="bname">1110</td><td class="bname">11</td><td>შიდა გენერატორი გარე კვარც. ან კერამ. რეზონატორით (8.0+ MHz); გაშვების დრო PWRDWN/RESET: 1K CK/14 CK + 4.1 ms</td></tr>
+          <tr><td class="bname">1111</td><td class="bname">00</td><td>შიდა გენერატორი გარე კვარც. ან კერამ. რეზონატორით (8.0+ MHz); გაშვების დრო PWRDWN/RESET: 1K CK/14 CK + 65 ms</td></tr>
+          <tr><td class="bname">1111</td><td class="bname">01</td><td>შიდა გენერატორი გარე კვარც. ან კერამ. რეზონატორით (8.0+ MHz); გაშვების დრო PWRDWN/RESET: 16K CK/14 CK + 0 ms</td></tr>
+          <tr><td class="bname">1111</td><td class="bname">10</td><td>შიდა გენერატორი გარე კვარც. ან კერამ. რეზონატორით (8.0+ MHz); გაშვების დრო PWRDWN/RESET: 16K CK/14 CK + 4.1 ms</td></tr>
+          <tr><td class="bname">1111</td><td class="bname">11</td><td>შიდა გენერატორი გარე კვარც. ან კერამ. რეზონატორით (8.0+ MHz); გაშვების დრო PWRDWN/RESET: 16K CK/14 CK + 65 ms</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div><!-- /cksel-body -->
+</div>
+
+<div class="footer">
+  <strong>ცნობები:</strong> AVR მიკროკონტროლერებისათვის — <strong>ATmegaXX.xml build 201</strong> მონაცემთა ბაზა (engbedded.com).
+  მათ შორის ახალი AVR (UPDI/xmega), — Microchip ATDF (packs.download.atmel.com).
+  შენიშვნა: აქ მოცემული ინფორმაცია შეიძლება შეიცავდეს შეცდომებს — გამოიყენეთ სიფრთხილით (გადაამოწმეთ სამიზნე მკ-ს ცნობის ფურცელში).
+</div>
+</div>
+
+<script>
+// ─── მოწყობილობის ტიპები ───
+function devType(v){
+  if(!v) return 'none';
+  var u=v.toUpperCase();
+  if(u.startsWith('AVRTINY')||u.startsWith('AVR1')||u.startsWith('AVR3')||u.startsWith('AVR6')
+     ||(u.startsWith('AVR')&&(u.includes('DA')||u.includes('DB')||u.includes('DD')||u.includes('EA')))) return 'updi';
+  // ATtiny 0/1/2 series (new core)
+  var tinyNew=['ATTINY202','ATTINY204','ATTINY212','ATTINY214','ATTINY402','ATTINY404','ATTINY406',
+    'ATTINY412','ATTINY414','ATTINY416','ATTINY417','ATTINY804','ATTINY806','ATTINY807',
+    'ATTINY814','ATTINY816','ATTINY817','ATTINY1604','ATTINY1606','ATTINY1607',
+    'ATTINY1614','ATTINY1616','ATTINY1617','ATTINY3214','ATTINY3216','ATTINY3217',
+    'ATTINY4','ATTINY5','ATTINY9','ATTINY10','ATTINY20','ATTINY40','ATTINY102','ATTINY104'];
+  if(tinyNew.indexOf(u)>=0) return 'updi';
+  if(u.startsWith('ATXMEGA')) return 'xmega';
+  return 'classic';
+}
+
+// ─── ნაგულისხმევი fuse მნიშვნელობები  (AVR 8 ბიტიანი მიკროკონტროლერებისათვის) ───
+var DEF={
+  ATmega328P:{lf:0x62,hf:0xD9,ef:0xFF},ATmega328:{lf:0x62,hf:0xD9,ef:0xFF},
+  ATmega168PA:{lf:0x62,hf:0xDF,ef:0xF9},ATmega168P:{lf:0x62,hf:0xDF,ef:0xF9},
+  ATmega168:{lf:0x62,hf:0xDF,ef:0xF9},ATmega88PA:{lf:0x62,hf:0xDF,ef:0xF9},
+  ATmega88P:{lf:0x62,hf:0xDF,ef:0xF9},ATmega88:{lf:0x62,hf:0xDF,ef:0xF9},
+  ATmega48PA:{lf:0x62,hf:0xDF,ef:0xFF},ATmega48P:{lf:0x62,hf:0xDF,ef:0xFF},
+  ATmega48:{lf:0x62,hf:0xDF,ef:0xFF},
+  ATmega2560:{lf:0xFF,hf:0xD8,ef:0xFF},ATmega1280:{lf:0xFF,hf:0xD8,ef:0xFF},
+  ATmega640:{lf:0xFF,hf:0xD8,ef:0xFF},ATmega2561:{lf:0xFF,hf:0xD8,ef:0xFF},
+  ATmega1281:{lf:0xFF,hf:0xD8,ef:0xFF},
+  ATmega1284P:{lf:0x62,hf:0x99,ef:0xFF},ATmega1284:{lf:0x62,hf:0x99,ef:0xFF},
+  ATmega644P:{lf:0x62,hf:0x99,ef:0xFF},ATmega644PA:{lf:0x62,hf:0x99,ef:0xFF},
+  ATmega644A:{lf:0x62,hf:0x99,ef:0xFF},ATmega644:{lf:0x62,hf:0x99,ef:0xFF},
+  ATmega324PA:{lf:0x62,hf:0x99,ef:0xFF},ATmega324P:{lf:0x62,hf:0x99,ef:0xFF},
+  ATmega164PA:{lf:0x62,hf:0x99,ef:0xFF},ATmega164P:{lf:0x62,hf:0x99,ef:0xFF},
+  ATmega32A:{lf:0xE1,hf:0x99,ef:null},ATmega32:{lf:0xE1,hf:0x99,ef:null},
+  ATmega16A:{lf:0xE1,hf:0x99,ef:null},ATmega16:{lf:0xE1,hf:0x99,ef:null},
+  ATmega8A:{lf:0xE1,hf:0xD9,ef:null},ATmega8:{lf:0xE1,hf:0xD9,ef:null},
+  ATmega128A:{lf:0xFF,hf:0x99,ef:0xFF},ATmega128:{lf:0xFF,hf:0x99,ef:0xFF},
+  ATmega64A:{lf:0xFF,hf:0x99,ef:0xFF},ATmega64:{lf:0xFF,hf:0x99,ef:0xFF},
+  ATmega128RFA1:{lf:0xFF,hf:0x9A,ef:0xFF},
+  ATmega32U4:{lf:0x5E,hf:0x99,ef:0xF3},ATmega16U4:{lf:0x5E,hf:0x99,ef:0xF3},
+  ATmega32U2:{lf:0xFF,hf:0xD9,ef:0xF4},ATmega16U2:{lf:0xFF,hf:0xD9,ef:0xF4},
+  ATmega8U2:{lf:0xFF,hf:0xD9,ef:0xF4},ATmega32U6:{lf:0x5E,hf:0x99,ef:0xF3},
+  ATmega162:{lf:0x62,hf:0x99,ef:0xFF},ATmega8515:{lf:0xE1,hf:0xD9,ef:null},
+  ATmega8535:{lf:0xE1,hf:0x99,ef:null},
+  ATmega32C1:{lf:0x62,hf:0x99,ef:0xFF},ATmega32M1:{lf:0x62,hf:0x99,ef:0xFF},
+  ATmega64C1:{lf:0x62,hf:0x99,ef:0xFF},ATmega64M1:{lf:0x62,hf:0x99,ef:0xFF},
+  ATmega16M1:{lf:0x62,hf:0x99,ef:0xFF},
+  ATtiny85:{lf:0x62,hf:0xDF,ef:0xFF},ATtiny45:{lf:0x62,hf:0xDF,ef:0xFF},
+  ATtiny25:{lf:0x62,hf:0xDF,ef:0xFF},
+  ATtiny84A:{lf:0x62,hf:0xDF,ef:0xFF},ATtiny84:{lf:0x62,hf:0xDF,ef:0xFF},
+  ATtiny44A:{lf:0x62,hf:0xDF,ef:0xFF},ATtiny44:{lf:0x62,hf:0xDF,ef:0xFF},
+  ATtiny24A:{lf:0x62,hf:0xDF,ef:0xFF},ATtiny24:{lf:0x62,hf:0xDF,ef:0xFF},
+  ATtiny861A:{lf:0x62,hf:0xDF,ef:0x01},ATtiny861:{lf:0x62,hf:0xDF,ef:0x01},
+  ATtiny461A:{lf:0x62,hf:0xDF,ef:0x01},ATtiny461:{lf:0x62,hf:0xDF,ef:0x01},
+  ATtiny261A:{lf:0x62,hf:0xDF,ef:0x01},ATtiny261:{lf:0x62,hf:0xDF,ef:0x01},
+  ATtiny13A:{lf:0x6A,hf:0xFF,ef:null},ATtiny13:{lf:0x6A,hf:0xFF,ef:null},
+  ATtiny2313A:{lf:0x64,hf:0xDF,ef:0xFF},ATtiny2313:{lf:0x64,hf:0xDF,ef:0xFF},
+  ATtiny4313:{lf:0x64,hf:0xDF,ef:0xFF},
+  ATtiny88:{lf:0x62,hf:0xDF,ef:0xFF},ATtiny48:{lf:0x62,hf:0xDF,ef:0xFF},
+  ATtiny87:{lf:0xE2,hf:0xDF,ef:0xFF},ATtiny167:{lf:0xE2,hf:0xDF,ef:0xFF},
+  ATtiny43U:{lf:0x62,hf:0xDF,ef:null},
+  ATtiny828:{lf:0x62,hf:0xDF,ef:0xFF},ATtiny1634:{lf:0x62,hf:0xDF,ef:0xFF},
+  AT90CAN128:{lf:0xFF,hf:0x11,ef:0xFF},AT90CAN64:{lf:0xFF,hf:0x11,ef:0xFF},
+  AT90CAN32:{lf:0xFF,hf:0x11,ef:0xFF},
+  AT90USB1287:{lf:0x5E,hf:0x99,ef:0xF3},AT90USB1286:{lf:0x5E,hf:0x99,ef:0xF3},
+  AT90USB647:{lf:0x5E,hf:0x99,ef:0xF3},AT90USB646:{lf:0x5E,hf:0x99,ef:0xF3},
+  AT90USB162:{lf:0xFF,hf:0xD9,ef:0xF4},
+  AT90S8515:{lf:0xE1,hf:0xFF,ef:null},AT90S8535:{lf:0xE1,hf:0xFF,ef:null},
+  AT90S4433:{lf:0xE1,hf:0xFF,ef:null},AT90S2313:{lf:0xE1,hf:0xFF,ef:null},
+};
+
+function hex2(n){return n.toString(16).toUpperCase().padStart(2,'0');}
+function getR(name){var r=document.querySelectorAll('input[name="'+name+'"]');for(var i=0;i<r.length;i++)if(r[i].checked)return r[i].value;return null;}
+
+var curType='none';
+
+function showSections(type){
+  curType=type;
+  var none=(type==='none');
+  // welcome სურათი
+  document.getElementById('sec-welcome').style.display=none?'block':'none';
+  // lock და cksel სექციები
+  document.getElementById('sec-lock').style.display=none?'none':'block';
+  document.getElementById('sec-cksel').style.display=none?'none':'block';
+  document.getElementById('sec-classic').classList.toggle('active',type==='classic');
+  document.getElementById('sec-updi').classList.toggle('active',type==='updi');
+  document.getElementById('sec-xmega').classList.toggle('active',type==='xmega');
+  document.getElementById('sec-table').classList.toggle('active',type==='classic');
+  document.getElementById('sec-values').classList.toggle('active',!none);
+  var classic=(type==='classic');
+  var updi=(type==='updi');
+  document.getElementById('box-lf').classList.toggle('hidden',!classic);
+  document.getElementById('box-hf').classList.toggle('hidden',!classic);
+  document.getElementById('box-ef').classList.toggle('hidden',!classic);
+  ['f0','f1','f2','f4','f5','f6','f7'].forEach(function(id){
+    document.getElementById('box-'+id).classList.toggle('hidden',!updi);
+  });
+}
+
+function loadDevice(){
+  var v=document.getElementById('device').value;
+  var t=devType(v);
+  showSections(t);
+  // reset ღილაკის ჩვენება/დამალვა
+  document.getElementById('reset-btn').style.display=(t!=='none')?'inline-block':'none';
+  if(t==='classic'){
+    var d=DEF[v];
+    if(d){
+      document.getElementById('ckdiv8').checked=!(d.lf&(1<<7));
+      document.getElementById('ckout').checked=!(d.lf&(1<<6));
+      var sut=((d.lf>>4)&3).toString(2).padStart(2,'0');
+      document.querySelectorAll('input[name="sut"]').forEach(function(r){r.checked=(r.value===sut);});
+      var cksel=(d.lf&0xF).toString(2).padStart(4,'0');
+      var found=false;
+      document.querySelectorAll('input[name="cksel"]').forEach(function(r){
+        // match prefix (some CKSEL values cover range)
+        if(r.value===cksel){r.checked=true;found=true;}else r.checked=false;
+      });
+      if(!found) document.getElementById('ck0').checked=true;
+      document.getElementById('spien').checked=!(d.hf&(1<<5));
+      document.getElementById('wdton').checked=!(d.hf&(1<<4));
+      document.getElementById('eesave').checked=!(d.hf&(1<<3));
+      document.getElementById('dwen').checked=!(d.hf&(1<<6));
+      document.getElementById('rstdisbl').checked=!(d.hf&(1<<7));
+      // BOOTSZ და BOOTRST — High fuse-დან (bits[2:1] და bit[0])
+      document.getElementById('bootrst').checked=!(d.hf&(1<<0));
+      var bsz=((d.hf>>1)&3).toString(2).padStart(2,'0');
+      document.querySelectorAll('input[name="bootsz"]').forEach(function(r){r.checked=(r.value===bsz);});
+      // BOD — Extended fuse-დან (bits[2:0])
+      var efVal=(d.ef!==null&&d.ef!==undefined)?d.ef:0xFF;
+      var bod=(efVal&7).toString(2).padStart(3,'0');
+      var bf=false;
+      document.querySelectorAll('input[name="bod"]').forEach(function(r){if(r.value===bod){r.checked=true;bf=true;}else r.checked=false;});
+      if(!bf) document.getElementById('bod7').checked=true;
+    }
+    recalcClassic();
+  } else if(t==='updi'){
+    recalcUPDI();
+  } else if(t==='xmega'){
+    recalcXmega();
+  }
+}
+
+function recalcClassic(){
+  // ── Low Fuse ── თითოეული ბიტი დამოუკიდებლად
+  var lv=0xFF;
+  // CKSEL[3:0] = bits[3:0] — radio button-დან, ან პირდაპირ ცხრილის ბიტებიდან
+  var ckselR = getR('cksel');
+  var cksel;
+  if(ckselR){
+    cksel = parseInt(ckselR, 2);
+  } else {
+    // radio button არ არის არჩეული — პირდაპირ ცხრილის ბიტებიდან
+    var c3=document.getElementById('tb_cksel3');
+    var c2=document.getElementById('tb_cksel2');
+    var c1=document.getElementById('tb_cksel1');
+    var c0=document.getElementById('tb_cksel0');
+    if(c3&&c2&&c1&&c0){
+      cksel = (c3.checked?0:8)|(c2.checked?0:4)|(c1.checked?0:2)|(c0.checked?0:1);
+    } else {
+      cksel = 0x02; // ნაგულისხმევი: შიდა RC 8MHz
+    }
+  }
+  lv = (lv & 0xF0) | (cksel & 0x0F);
+  // SUT[1:0] = bits[5:4]
+  var sut=parseInt(getR('sut')||'10',2);
+  lv = (lv & 0xCF) | ((sut & 0x03) << 4);
+  // CKOUT = bit6 (0=დაპროგრამებული=checked)
+  if(document.getElementById('ckout').checked)  lv &= ~(1<<6); else lv |= (1<<6);
+  // CKDIV8 = bit7 (0=დაპროგრამებული=checked)
+  if(document.getElementById('ckdiv8').checked) lv &= ~(1<<7); else lv |= (1<<7);
+
+  // ── High Fuse ── bit7=RSTDISBL, bit6=DWEN, bit5=SPIEN, bit4=WDTON,
+  //                bit3=EESAVE, bit2=BOOTSZ1, bit1=BOOTSZ0, bit0=BOOTRST
+  var hv=0xFF;
+  var bsz=parseInt(getR('bootsz')||'11',2);
+  hv = (hv & 0xF9) | ((bsz & 0x03) << 1);
+  if(document.getElementById('bootrst').checked) hv &= ~(1<<0); else hv |= (1<<0);
+  if(document.getElementById('eesave').checked)  hv &= ~(1<<3); else hv |= (1<<3);
+  if(document.getElementById('wdton').checked)   hv &= ~(1<<4); else hv |= (1<<4);
+  if(document.getElementById('spien').checked)   hv &= ~(1<<5); else hv |= (1<<5);
+  if(document.getElementById('dwen').checked)    hv &= ~(1<<6); else hv |= (1<<6);
+  if(document.getElementById('rstdisbl').checked)hv &= ~(1<<7); else hv |= (1<<7);
+
+  // ── Extended Fuse ── BODLEVEL[2:0] = bits[2:0], bits[7:3]=1 (რეზერვირებული)
+  var ev=0xFF;
+  var bodR=getR('bod');
+  var bod;
+  if(bodR){
+    bod=parseInt(bodR,2);
+  } else {
+    // radio button არ არის — ცხრილის ბიტებიდან
+    var b2=document.getElementById('tb_bodlevel2');
+    var b1=document.getElementById('tb_bodlevel1');
+    var b0=document.getElementById('tb_bodlevel0');
+    if(b2&&b1&&b0){
+      bod=(b2.checked?0:4)|(b1.checked?0:2)|(b0.checked?0:1);
+    } else {
+      bod=0x07; // BOD გამორთული
+    }
+  }
+  ev = (ev & 0xF8) | (bod & 0x07);
+
+  var lh=hex2(lv), hh=hex2(hv), eh=hex2(ev);
+  document.getElementById('lf').value=lh;
+  document.getElementById('hf').value=hh;
+  document.getElementById('ef').value=eh;
+  document.getElementById('avrcmd').textContent=
+    '-U lfuse:w:0x'+lh+':m -U hfuse:w:0x'+hh+':m -U efuse:w:0x'+eh+':m -U lock:w:0x'+document.getElementById('lockbyte').value+':m';
+  syncTable(lv,hv,ev);
+}
+
+// ── ცხრილის checkbox-ების სინქრონიზაცია გამოთვლილი მნიშვნელობებიდან ──
+function syncTable(lv,hv,ev){
+  function sc(id,byteVal,bitPos){
+    var el=document.getElementById(id);
+    if(el) el.checked=!((byteVal>>bitPos)&1);
+  }
+  // Low fuse
+  sc('tb_ckdiv8', lv, 7);
+  sc('tb_ckout',  lv, 6);
+  sc('tb_sut1',   lv, 5);
+  sc('tb_sut0',   lv, 4);
+  sc('tb_cksel3', lv, 3);
+  sc('tb_cksel2', lv, 2);
+  sc('tb_cksel1', lv, 1);
+  sc('tb_cksel0', lv, 0);
+  // High fuse — bit7=RSTDISBL, bit6=DWEN, bit5=SPIEN, bit4=WDTON,
+  //             bit3=EESAVE, bit2=BOOTSZ1, bit1=BOOTSZ0, bit0=BOOTRST
+  sc('tb_rstdisbl', hv, 7);
+  sc('tb_dwen',     hv, 6);
+  sc('tb_spien',    hv, 5);
+  sc('tb_wdton',    hv, 4);
+  sc('tb_eesave',   hv, 3);
+  sc('tb_bootsz1',  hv, 2);
+  sc('tb_bootsz0',  hv, 1);
+  sc('tb_bootrst',  hv, 0);
+  // Extended fuse — BODLEVEL[2:0] = bits[2:0]
+  sc('tb_bodlevel2', ev, 2);
+  sc('tb_bodlevel1', ev, 1);
+  sc('tb_bodlevel0', ev, 0);
+}
+
+// ── ცხრილის checkbox-დან → ზემოთ კონტროლებში ──
+function tblBitChanged(){
+  // checked=დაპროგრამებული=0, unchecked=დაუპროგრამებელი=1
+
+  // CKSEL — 4 ბიტი → radio button (found=false მაინც recalcClassic გამოითვლის სწორად)
+  var cksel='';
+  cksel += document.getElementById('tb_cksel3').checked?'0':'1';
+  cksel += document.getElementById('tb_cksel2').checked?'0':'1';
+  cksel += document.getElementById('tb_cksel1').checked?'0':'1';
+  cksel += document.getElementById('tb_cksel0').checked?'0':'1';
+  var found=false;
+  document.querySelectorAll('input[name="cksel"]').forEach(function(r){
+    if(r.value===cksel){r.checked=true;found=true;}else r.checked=false;
+  });
+  // თუ radio button-ს შეესაბამება — კარგი; თუ არა — ყველა გამორთულია,
+  // recalcClassic მაინც ცხრილის ბიტებიდან სწორ lf-ს გამოთვლის
+
+  // SUT — 2 ბიტი → radio button
+  var sut='';
+  sut += document.getElementById('tb_sut1').checked?'0':'1';
+  sut += document.getElementById('tb_sut0').checked?'0':'1';
+  document.querySelectorAll('input[name="sut"]').forEach(function(r){
+    r.checked=(r.value===sut);
+  });
+
+  // Low fuse checkboxები
+  document.getElementById('ckout').checked  = document.getElementById('tb_ckout').checked;
+  document.getElementById('ckdiv8').checked = document.getElementById('tb_ckdiv8').checked;
+
+  // BOD — 3 ბიტი → radio button
+  var bod='';
+  bod += document.getElementById('tb_bodlevel2').checked?'0':'1';
+  bod += document.getElementById('tb_bodlevel1').checked?'0':'1';
+  bod += document.getElementById('tb_bodlevel0').checked?'0':'1';
+  var bf=false;
+  document.querySelectorAll('input[name="bod"]').forEach(function(r){
+    if(r.value===bod){r.checked=true;bf=true;}else r.checked=false;
+  });
+  if(!bf) document.getElementById('bod7').checked=true;
+
+  // High fuse checkboxები
+  document.getElementById('rstdisbl').checked = document.getElementById('tb_rstdisbl').checked;
+  document.getElementById('dwen').checked     = document.getElementById('tb_dwen').checked;
+  document.getElementById('spien').checked    = document.getElementById('tb_spien').checked;
+  document.getElementById('wdton').checked    = document.getElementById('tb_wdton').checked;
+  document.getElementById('eesave').checked   = document.getElementById('tb_eesave').checked;
+  // BOOTSZ და BOOTRST — High fuse-შია
+  var bsz='';
+  bsz += document.getElementById('tb_bootsz1').checked?'0':'1';
+  bsz += document.getElementById('tb_bootsz0').checked?'0':'1';
+  document.querySelectorAll('input[name="bootsz"]').forEach(function(r){
+    r.checked=(r.value===bsz);
+  });
+  document.getElementById('bootrst').checked = document.getElementById('tb_bootrst').checked;
+
+  // BOD — Extended fuse-შია, ბიტებიდან პირდაპირ გამოვთვალოთ
+  var bod='';
+  bod += document.getElementById('tb_bodlevel2').checked?'0':'1';
+  bod += document.getElementById('tb_bodlevel1').checked?'0':'1';
+  bod += document.getElementById('tb_bodlevel0').checked?'0':'1';
+  var bf=false;
+  document.querySelectorAll('input[name="bod"]').forEach(function(r){
+    if(r.value===bod){r.checked=true;bf=true;}else r.checked=false;
+  });
+  // radio button ვერ პოულობს — ყველა გამორთოთ, recalcClassic ბიტებიდან გამოთვლის
+  if(!bf){
+    document.querySelectorAll('input[name="bod"]').forEach(function(r){r.checked=false;});
+  }
+
+  recalcClassic();
+}
+
+function recalcUPDI(){
+  var clk=parseInt(getR('updi_clk')||'0x02',16);
+  var ee=parseInt(getR('updi_eesave')||'1');
+  var rst=parseInt(getR('updi_rst')||'0');
+  var wdt=parseInt(getR('updi_wdt')||'0x07',16);
+  var boot=parseInt(getR('updi_boot')||'0x00',16);
+  var f0=wdt&0x0F;
+  var f2=clk&0x03;
+  var f4=0xF4|(ee?0:(1<<3))|(rst<<0);
+  var f5=0xC0|(wdt&0x0F);
+  var f6=0x00,f7=boot;
+  document.getElementById('f0').value=hex2(f0);
+  document.getElementById('f1').value='00';
+  document.getElementById('f2').value=hex2(f2);
+  document.getElementById('f4').value=hex2(f4);
+  document.getElementById('f5').value=hex2(f5);
+  document.getElementById('f6').value=hex2(f6);
+  document.getElementById('f7').value=hex2(f7);
+  document.getElementById('avrcmd').textContent=
+    '-U fuse0:w:0x'+hex2(f0)+':m'+
+    ' -U fuse2:w:0x'+hex2(f2)+':m'+
+    ' -U fuse4:w:0x'+hex2(f4)+':m'+
+    ' -U fuse5:w:0x'+hex2(f5)+':m'+
+    ' -U fuse6:w:0x'+hex2(f6)+':m'+
+    ' -U fuse7:w:0x'+hex2(f7)+':m';
+}
+
+function recalcXmega(){
+  var bod=parseInt(getR('xbod')||'0xFF',16);
+  var f1=bod;
+  var f2=0xFF;
+  if(document.getElementById('x_jtagen').checked) f2&=~(1<<0);
+  if(document.getElementById('x_wdlock').checked) f2&=~(1<<1);
+  document.getElementById('lf').value=hex2(f1);
+  document.getElementById('hf').value=hex2(f2);
+  document.getElementById('ef').value='FF';
+  document.getElementById('avrcmd').textContent=
+    '-U fuse1:w:0x'+hex2(f1)+':m -U fuse2:w:0x'+hex2(f2)+':m';
+}
+
+function fromHex(){
+  var lh=(document.getElementById('lf').value||'').replace(/[^0-9a-fA-F]/g,'').toUpperCase();
+  var hh=(document.getElementById('hf').value||'').replace(/[^0-9a-fA-F]/g,'').toUpperCase();
+  var eh=(document.getElementById('ef').value||'').replace(/[^0-9a-fA-F]/g,'').toUpperCase();
+  if(lh.length===2&&hh.length===2){
+    if(curType==='classic')
+      document.getElementById('avrcmd').textContent='-U lfuse:w:0x'+lh+':m -U hfuse:w:0x'+hh+':m -U efuse:w:0x'+(eh||'FF')+':m';
+  }
+}
+
+function copyCmd(){
+  var t=document.getElementById('avrcmd').textContent;
+  if(navigator.clipboard){
+    navigator.clipboard.writeText(t).then(function(){
+      var b=document.querySelector('.copy-btn');
+      b.textContent='✓ დაკოპირდა!';
+      setTimeout(function(){b.innerHTML='&#128203; კოპირება';},2000);
+    });
+  }
+}
+
+// საწყისი მდგომარეობა
+showSections('none');
+
+function resetDevice(){
+  // მიმდინარე მოწყობილობის ნაგულისხმევებზე დაბრუნება
+  loadDevice();
+  // მოკლე ვიზუალური დადასტურება
+  var b=document.getElementById('reset-btn');
+  var orig=b.innerHTML;
+  b.innerHTML='✓ განახლდა';
+  b.style.background='#e6f9e6';
+  b.style.borderColor='#60a860';
+  b.style.color='#2a6a2a';
+  setTimeout(function(){b.innerHTML=orig;b.style.background='';b.style.borderColor='';b.style.color='';},1500);
+}
+
+function toggleLockInfo(){
+  var body=document.getElementById('lockinfo-body');
+  var arrow=document.getElementById('lockinfo-arrow');
+  var collapsed=(body.style.display==='none');
+  body.style.display=collapsed?'block':'none';
+  arrow.style.transform=collapsed?'rotate(0deg)':'rotate(-90deg)';
+}
+
+function updateMainCmd(){
+  var lh = document.getElementById('lf').value || 'FF';
+  var hh = document.getElementById('hf').value || 'FF';
+  var eh = document.getElementById('ef').value || 'FF';
+  var lk = document.getElementById('lockbyte').value || 'FF';
+  document.getElementById('avrcmd').textContent =
+    '-U lfuse:w:0x'+lh+':m -U hfuse:w:0x'+hh+':m -U efuse:w:0x'+eh+':m -U lock:w:0x'+lk+':m';
+}
+
+function recalcLock(){
+  var lb  = parseInt(getR('lb')  ||'11', 2);
+  var blb0= parseInt(getR('blb0')||'11', 2);
+  var blb1= parseInt(getR('blb1')||'11', 2);
+  var lbyte = 0xC0 | ((blb1&3)<<4) | ((blb0&3)<<2) | (lb&3);
+  var lh = hex2(lbyte);
+  document.getElementById('lockbyte').value = lh;
+  document.getElementById('lockcmd').textContent = '-U lock:w:0x'+lh+':m';
+  syncLockBits(lbyte);
+  updateMainCmd();
+}
+
+function syncLockBits(lbyte){
+  var el;
+  el=document.getElementById('lb_blb12'); if(el) el.checked=!((lbyte>>5)&1);
+  el=document.getElementById('lb_blb11'); if(el) el.checked=!((lbyte>>4)&1);
+  el=document.getElementById('lb_blb02'); if(el) el.checked=!((lbyte>>3)&1);
+  el=document.getElementById('lb_blb01'); if(el) el.checked=!((lbyte>>2)&1);
+  el=document.getElementById('lb_lb2');   if(el) el.checked=!((lbyte>>1)&1);
+  el=document.getElementById('lb_lb1');   if(el) el.checked=!((lbyte>>0)&1);
+}
+
+function recalcLockBits(){
+  var lbyte = 0xC0;
+  if(document.getElementById('lb_blb12').checked) lbyte &= ~(1<<5); else lbyte |= (1<<5);
+  if(document.getElementById('lb_blb11').checked) lbyte &= ~(1<<4); else lbyte |= (1<<4);
+  if(document.getElementById('lb_blb02').checked) lbyte &= ~(1<<3); else lbyte |= (1<<3);
+  if(document.getElementById('lb_blb01').checked) lbyte &= ~(1<<2); else lbyte |= (1<<2);
+  if(document.getElementById('lb_lb2').checked)   lbyte &= ~(1<<1); else lbyte |= (1<<1);
+  if(document.getElementById('lb_lb1').checked)   lbyte &= ~(1<<0); else lbyte |= (1<<0);
+  var lh = hex2(lbyte);
+  document.getElementById('lockbyte').value = lh;
+  document.getElementById('lockcmd').textContent = '-U lock:w:0x'+lh+':m';
+  // radio button-ების სინქრონიზაცია
+  var lbs = (lbyte&3).toString(2).padStart(2,'0');
+  var b0s = ((lbyte>>2)&3).toString(2).padStart(2,'0');
+  var b1s = ((lbyte>>4)&3).toString(2).padStart(2,'0');
+  document.querySelectorAll('input[name="lb"]').forEach(function(r){r.checked=(r.value===lbs);});
+  document.querySelectorAll('input[name="blb0"]').forEach(function(r){r.checked=(r.value===b0s);});
+  document.querySelectorAll('input[name="blb1"]').forEach(function(r){r.checked=(r.value===b1s);});
+  updateMainCmd();
+}
+
+function lockFromHex(){
+  var v = document.getElementById('lockbyte').value.replace(/[^0-9a-fA-F]/g,'').toUpperCase();
+  document.getElementById('lockbyte').value = v;
+  if(v.length===2){
+    document.getElementById('lockcmd').textContent = '-U lock:w:0x'+v+':m';
+    updateMainCmd();
+  }
+}
+
+function copyLock(){
+  var t=document.getElementById('lockcmd').textContent;
+  if(navigator.clipboard){
+    navigator.clipboard.writeText(t).then(function(){
+      var b=document.querySelector('#lock-body .copy-btn');
+      b.textContent='✓ დაკოპირდა!';
+      setTimeout(function(){b.innerHTML='&#128203; კოპირება';},2000);
+    });
+  }
+}
+
+function toggleLock(){
+  var body=document.getElementById('lock-body');
+  var arrow=document.getElementById('lock-arrow');
+  var collapsed=(body.style.display==='none');
+  body.style.display=collapsed?'block':'none';
+  arrow.style.transform=collapsed?'rotate(0deg)':'rotate(-90deg)';
+}
+
+function toggleCksel(){
+  var body=document.getElementById('cksel-body');
+  var arrow=document.getElementById('cksel-arrow');
+  var collapsed=(body.style.display==='none');
+  body.style.display=collapsed?'block':'none';
+  arrow.style.transform=collapsed?'rotate(0deg)':'rotate(-90deg)';
+}
+
+function toggleTable(){
+  var body=document.getElementById('tbl-body');
+  var arrow=document.getElementById('tbl-arrow');
+  var collapsed=(body.style.display==='none');
+  body.style.display=collapsed?'block':'none';
+  arrow.style.transform=collapsed?'rotate(0deg)':'rotate(-90deg)';
+}
+</script>
+<script src="/__neutralino_globals.js"></script>
+<script>
+  if(typeof Neutralino !== 'undefined'){
+    Neutralino.init();
+    Neutralino.events.on('windowClose', function() {
+      Neutralino.filesystem.removeDirectory('.tmp').catch(function(){});
+      setTimeout(function(){ Neutralino.app.exit(); }, 500);
+    });
+  }
+</script>
+</body>
+</html>
