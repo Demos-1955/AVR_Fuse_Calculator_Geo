@@ -2,6 +2,12 @@
 <html lang="ka">
 <head>
 <meta charset="UTF-8">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#1a5fa8">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="AVR Fuse Calc">
+  <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AVR® 8 ბიტიანი მიკროკონტროლერების კონფიგურაციის ბიტების კალკულატორი</title>
 <style>
@@ -1399,13 +1405,10 @@ function toggleTable(){
   arrow.style.transform=collapsed?'rotate(0deg)':'rotate(-90deg)';
 }
 </script>
-<script src="/__neutralino_globals.js"></script>
 <script>
-  if(typeof Neutralino !== 'undefined'){
-    Neutralino.init();
-    Neutralino.events.on('windowClose', function() {
-      Neutralino.filesystem.removeDirectory('.tmp').catch(function(){});
-      setTimeout(function(){ Neutralino.app.exit(); }, 500);
+  if('serviceWorker' in navigator){
+    window.addEventListener('load', function(){
+      navigator.serviceWorker.register('sw.js');
     });
   }
 </script>
